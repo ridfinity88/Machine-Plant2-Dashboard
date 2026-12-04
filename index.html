@@ -8,7 +8,7 @@
     <style>
         :root {
             --dashboard-gap: 8px;
-            --block-height: 35px;
+            --block-height: 35px;       
             --leader-height: 74px;
             --bg-color: #000;
             --card-gray: #424242;
@@ -21,78 +21,49 @@
         }
 
         * { box-sizing: border-box; }
-        html, body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0; padding: 0;
-            width: 100%;
-            min-height: 100vh;
-            overflow-x: hidden;
+        html, body { 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; padding: 0; 
+            width: 100vw; height: 100vh; 
+            overflow: hidden; 
         }
-
-        /* ส่วนหัวด้านบน */
-        .top-bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 8px 10px 4px 10px;
-            position: relative;
-            z-index: 10;
+        
+        /* หัวข้อใหญ่อยู่ตรงกลางด้านบน */
+        .main-title { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); font-size: 1.1rem; font-weight: bold; color: #ccc; z-index: 5; text-transform: uppercase; white-space: nowrap; }
+        
+        /* กลุ่มข้อมูลฝั่งซ้ายบน: วันเวลา -> สรุป -> อัปเดต */
+        .header-info { 
+            position: absolute; 
+            top: 5px; 
+            left: 10px; 
+            z-index: 10; 
+            display: flex; 
+            gap: 10px; 
+            align-items: center; 
         }
-
-        .main-title {
-            font-size: 1.05rem;
-            font-weight: bold;
-            color: #ccc;
-            text-transform: uppercase;
-            text-align: center;
-            order: 2;
-            flex: 1 1 auto;
-        }
-
-        .header-info {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            order: 1;
-        }
-
-        .live-clock {
-            background: #333;
-            padding: 4px 8px;
-            font-size: 0.72rem;
-            border-radius: 4px;
-            white-space: nowrap;
-        }
-
-        #syncStatus {
-            font-size: 0.9rem;
-            line-height: 1;
-        }
-
+        .live-clock { background: #333; padding: 4px 8px; font-size: 0.7rem; border-radius: 4px; white-space: nowrap; }
+        #syncStatus { font-size: 0.9rem; }
+        
+        /* โครงสร้างกล่องสรุปตัวเลข ปรับขนาดให้กระชับเข้ากับแถววันเวลา */
         .summary-container {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             background: #1a1a1a;
             padding: 3px 10px;
             border-radius: 4px;
             border: 1px solid #333;
         }
-
         .summary-item {
             display: flex;
             align-items: center;
             gap: 4px;
-            font-size: 0.75rem;
+            font-size: 0.75rem; 
             font-weight: bold;
             color: #ddd;
         }
-
         .dot {
             width: 8px;
             height: 8px;
@@ -107,22 +78,15 @@
         .spin { animation: spin 1s linear infinite; display: inline-block; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
 
-        .watermark {
-            font-size: 0.65rem;
-            color: rgba(255, 255, 255, 0.25);
-            order: 3;
-            white-space: nowrap;
-        }
-
-        .dashboard {
-            display: grid;
-            width: 100%;
-            min-height: calc(100vh - 42px);
-            padding: 6px 10px 14px 10px;
+        .watermark { position: absolute; top: 15px; right: 10px; font-size: 0.6rem; color: rgba(255, 255, 255, 0.2); z-index: 10; }
+        
+        .dashboard { 
+            display: grid; width: 100vw; height: 100vh;
+            padding: 40px 10px 10px 10px;
             gap: var(--dashboard-gap);
-            grid-template-columns: repeat(8, minmax(0, 1fr));
-            grid-template-rows: 310px 310px minmax(220px, 1fr);
-            grid-template-areas:
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: 310px 310px 280fr; 
+            grid-template-areas: 
                 "g1 g1 g2 g2 g3 g3 g4 g5"
                 "g1 g1 g2 g2 g3 g3 g6 g7"
                 "g8 g9 g10 g11 g12 g13 g14 g15";
@@ -134,69 +98,21 @@
         #container-10 { grid-area: g10; } #container-11 { grid-area: g12; } #container-12 { grid-area: g11; }
         #container-13 { grid-area: g13; } #container-14 { grid-area: g14; } #container-15 { grid-area: g15; }
 
-        .group-container {
-            border: 1px solid #333;
-            background: #111;
-            padding: 6px;
-            display: flex;
-            flex-direction: column;
-            border-radius: 4px;
-            overflow: hidden;
-            min-height: 150px;
-        }
+        .group-container { border: 1px solid #333; background: #111; padding: 6px; display: flex; flex-direction: column; border-radius: 4px; overflow: hidden; }
+        .group-header { font-size: 0.7rem; font-weight: bold; margin-bottom: 6px; border-bottom: 1px solid #222; padding-bottom: 4px; color: #aaa; text-align: center; }
+        .group-content { display: grid; grid-auto-rows: var(--block-height); gap: 4px; flex-grow: 1; align-content: start; overflow-y: auto; }
 
-        .group-header {
-            font-size: 0.72rem;
-            font-weight: bold;
-            margin-bottom: 6px;
-            border-bottom: 1px solid #222;
-            padding-bottom: 4px;
-            color: #aaa;
-            text-align: center;
-        }
-
-        .group-content {
-            display: grid;
-            grid-auto-rows: var(--block-height);
-            gap: 4px;
-            flex-grow: 1;
-            align-content: start;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .group-content.small-group { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        .group-content.large-group { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-
-        .block {
-            background-color: var(--card-gray);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.56rem;
-            cursor: pointer;
-            padding: 2px;
-            border-radius: 3px;
-            height: var(--block-height);
-            text-align: center;
-            line-height: 1.15;
-            transition: transform 0.1s, background-color 0.5s ease;
+        .group-content.small-group { grid-template-columns: repeat(4, 1fr); }
+        .group-content.large-group { grid-template-columns: repeat(8, 1fr); }
+        
+        .block { 
+            background-color: var(--card-gray); display: flex; align-items: center; justify-content: center; 
+            font-size: 0.52rem; cursor: pointer; padding: 2px; border-radius: 3px; height: var(--block-height);
+            text-align: center; line-height: 1.1; transition: transform 0.1s, background-color 0.5s ease;
             user-select: none;
-            -webkit-user-select: none;
-            touch-action: manipulation;
-            overflow: hidden;
-            word-break: break-word;
         }
-
         .block:active { transform: scale(0.95); }
-        .block.leader {
-            grid-column: span 2;
-            grid-row: span 2;
-            height: var(--leader-height);
-            font-size: 0.65rem;
-            font-weight: bold;
-            border: 1px solid rgba(255,255,255,0.3);
-        }
+        .block.leader { grid-column: span 2; grid-row: span 2; height: var(--leader-height); font-size: 0.6rem; font-weight: bold; border: 1px solid rgba(255,255,255,0.3); }
 
         .status-green { background-color: var(--card-green) !important; }
         .status-red { background-color: var(--card-red) !important; }
@@ -204,164 +120,101 @@
         .status-unknown { background-color: #fff !important; color: #000 !important; }
 
         /* Overlay & Modals */
-        .overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.85);
-            backdrop-filter: blur(5px);
-            justify-content: center;
-            align-items: center;
-            padding: 16px;
-            z-index: 100;
-        }
-
-        .modal {
-            background: #222;
-            padding: 24px 20px;
-            border-radius: 12px;
-            width: 100%;
-            max-width: 360px;
-            text-align: center;
-            border: 1px solid #444;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            position: relative;
-        }
-
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); justify-content: center; align-items: center; z-index: 100; padding: 16px; }
+        .modal { background: #222; padding: 30px; border-radius: 12px; width: 100%; max-width: 350px; text-align: center; border: 1px solid #444; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; }
+        
         .input-group { position: relative; width: 100%; margin: 15px 0; }
-        input[type="password"], input[type="text"] {
-            width: 100%;
-            padding: 12px 45px 12px 12px;
-            background: #333;
-            border: 1px solid #555;
-            color: white;
-            text-align: center;
-            border-radius: 4px;
-            outline: none;
-            font-size: 16px;
+        input[type="password"], input[type="text"] { width: 100%; padding: 12px 45px 12px 12px; background: #333; border: 1px solid #555; color: white; text-align: center; border-radius: 4px; outline: none; font-size: 16px; }
+        
+        .eye-btn { 
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%); 
+            background: none; border: none; cursor: pointer; color: #aaa; font-size: 1.2rem;
+            line-height: 1; padding: 5px;
         }
 
-        .eye-btn {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: none;
-            border: none;
-            cursor: pointer;
-            color: #aaa;
-            font-size: 1.2rem;
-            line-height: 1;
-            padding: 5px;
-        }
+        .btn-action { width: 100%; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; background: var(--accent-blue); color: white; transition: 0.2s; margin-bottom: 10px; }
+        .btn-action:hover { background: #1976D2; transform: translateY(-2px); }
+        .btn-close { background: #444; color: #ccc; font-size: 0.8rem; padding: 8px; border: none; width: 100%; border-radius: 4px; cursor: pointer; }
+        
+        .popup-detail { font-size: 0.95rem; color: #bbb; margin-top: 5px; margin-bottom: 25px; font-weight: normal; word-break: break-word; }
 
-        .btn-action {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            background: var(--accent-blue);
-            color: white;
-            transition: 0.2s;
-            margin-bottom: 10px;
-            font-size: 0.95rem;
-        }
-        .btn-action:hover { background: #1976D2; }
-        .btn-close {
-            background: #444;
-            color: #ccc;
-            font-size: 0.85rem;
-            padding: 10px;
-            border: none;
-            width: 100%;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        .popup-detail {
-            font-size: 0.95rem;
-            color: #bbb;
-            margin-top: 5px;
-            margin-bottom: 22px;
-            font-weight: normal;
-            word-break: break-word;
-        }
-
-        /* แท็บเล็ตและจอขนาดกลาง */
-        @media (max-width: 1100px) {
-            .dashboard {
-                min-height: auto;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                grid-template-rows: auto;
-                grid-template-areas:
-                    "g1 g1 g2 g2"
-                    "g3 g3 g4 g5"
-                    "g6 g7 g8 g9"
-                    "g10 g11 g12 g13"
-                    "g14 g15 . .";
-            }
-            .group-content.large-group {
-                grid-template-columns: repeat(6, minmax(0, 1fr));
-            }
-        }
-
-        /* โทรศัพท์มือถือ */
+        /* เฉพาะโทรศัพท์: เรียงกล่องเป็น 1 แถวต่อเนื่องลงมาเรื่อยๆ จนครบ */
         @media (max-width: 640px) {
             :root {
                 --block-height: 40px;
                 --leader-height: 84px;
             }
-            .top-bar {
-                padding: 8px 8px 4px 8px;
-                gap: 6px;
+            html, body {
+                width: 100%;
+                height: auto;
+                min-height: 100vh;
+                overflow-x: hidden;
+                overflow-y: auto;
             }
             .main-title {
-                order: 1;
-                flex: 1 1 100%;
+                position: static;
+                transform: none;
+                text-align: center;
                 font-size: 0.98rem;
+                padding: 8px 8px 4px 8px;
+                white-space: normal;
             }
             .header-info {
-                order: 2;
-                flex: 1 1 auto;
+                position: static;
+                flex-wrap: wrap;
+                justify-content: center;
                 gap: 6px;
+                padding: 4px 8px;
             }
             .watermark {
-                order: 3;
-                font-size: 0.6rem;
+                position: static;
+                text-align: center;
+                padding: 2px 8px 6px 8px;
             }
             .live-clock {
                 font-size: 0.68rem;
-                padding: 4px 6px;
+                padding: 4px 7px;
             }
             .summary-container {
-                padding: 3px 7px;
-                gap: 6px;
+                padding: 3px 8px;
+                gap: 7px;
             }
             .summary-item {
-                font-size: 0.7rem;
+                font-size: 0.72rem;
             }
             .dashboard {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                grid-template-rows: auto;
-                grid-template-areas:
-                    "g1 g1"
-                    "g2 g2"
-                    "g3 g3"
-                    "g4 g5"
-                    "g6 g7"
-                    "g8 g9"
-                    "g10 g11"
-                    "g12 g13"
-                    "g14 g15";
-                padding: 6px 8px 18px 8px;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                padding: 6px 8px 20px 8px;
                 gap: 8px;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: none;
+                grid-template-areas:
+                    "g1"
+                    "g2"
+                    "g3"
+                    "g4"
+                    "g5"
+                    "g6"
+                    "g7"
+                    "g8"
+                    "g9"
+                    "g10"
+                    "g11"
+                    "g12"
+                    "g13"
+                    "g14"
+                    "g15";
+            }
+            .group-container {
+                overflow: visible;
+            }
+            .group-content {
+                overflow-y: visible;
             }
             .group-header {
-                font-size: 0.78rem;
+                font-size: 0.8rem;
             }
             .group-content.large-group {
                 grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -371,7 +224,7 @@
             }
             .block {
                 font-size: 0.68rem;
-                padding: 3px;
+                touch-action: manipulation;
             }
             .block.leader {
                 font-size: 0.76rem;
@@ -381,25 +234,23 @@
 </head>
 <body>
 
-<div class="top-bar">
-    <!-- จัดเรียงองค์ประกอบฝั่งซ้าย: [วันเวลา] -> [สรุปจำนวน] -> [สถานะ Sync] -->
-    <div class="header-info">
-        <div class="live-clock" id="liveClock">00/00/0000 00:00:00</div>
+<div class="main-title">Machine Plant2 Dashboard</div>
 
-        <div class="summary-container">
-            <div class="summary-item"><span class="dot dot-blue"></span><span id="sumBlue">0</span></div>
-            <div class="summary-item"><span class="dot dot-green"></span><span id="sumGreen">0</span></div>
-            <div class="summary-item"><span class="dot dot-yellow"></span><span id="sumYellow">0</span></div>
-            <div class="summary-item"><span class="dot dot-red"></span><span id="sumRed">0</span></div>
-        </div>
-
-        <div id="syncStatus">✅</div>
+<!-- จัดเรียงองค์ประกอบฝั่งซ้าย: [วันเวลา] -> [สรุปจำนวน] -> [สถานะ Sync] -->
+<div class="header-info">
+    <div class="live-clock" id="liveClock">00/00/0000 00:00:00</div>
+    
+    <div class="summary-container">
+        <div class="summary-item"><span class="dot dot-blue"></span><span id="sumBlue">0</span></div>
+        <div class="summary-item"><span class="dot dot-green"></span><span id="sumGreen">0</span></div>
+        <div class="summary-item"><span class="dot dot-yellow"></span><span id="sumYellow">0</span></div>
+        <div class="summary-item"><span class="dot dot-red"></span><span id="sumRed">0</span></div>
     </div>
 
-    <div class="main-title">Machine Plant2 Dashboard</div>
-
-    <div class="watermark">RiDFinity Design</div>
+    <div id="syncStatus">✅</div>
 </div>
+
+<div class="watermark">RiDFinity Design</div>
 
 <div class="dashboard" id="dashboard"></div>
 
@@ -430,31 +281,31 @@
     const totalGroups = 15;
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwGSwijZfEughnHN3LPsw6jDcrX8G6BfSt86CtbXK1HW19r8Y79Yz0oIeYC4pLPmyoEag/exec";
 
-    const FIXED_GROUP_NAMES = {
-        1: "ห้องส่งออก", 2: "PACK A", 3: "PACK B", 4: "ห้องย่างไก่",
-        5: "ห้องหุงข้าว", 6: "COOK1&3", 7: "COOK2", 8: "READY MEAL",
-        9: "ห้องเบอร์เกอร์", 10: "ห้องกล่อง", 11: "ห้องเนื้อ", 12: "ห้องผัก",
+    const FIXED_GROUP_NAMES = { 
+        1: "ห้องส่งออก", 2: "PACK A", 3: "PACK B", 4: "ห้องย่างไก่", 
+        5: "ห้องหุงข้าว", 6: "COOK1&3", 7: "COOK2", 8: "READY MEAL", 
+        9: "ห้องเบอร์เกอร์", 10: "ห้องกล่อง", 11: "ห้องเนื้อ", 12: "ห้องผัก", 
         13: "SEASONING", 14: "ห้องล้าง สุก&ดิบ", 15: "Overhaul"
     };
 
     let rawSheetData = [];
     let isInitialLoad = true;
-    let selectedItemForDashboard = null;
+    let selectedItemForDashboard = null; // ตัวแปรสำหรับเก็บข้อมูลรายชื่อที่ถูกกดเลือกใช้งานล่าสุด
 
     function togglePass() {
         const input = document.getElementById('passInput');
         const icon = document.getElementById('eyeIcon');
         if (input.type === "password") {
             input.type = "text";
-            icon.innerText = "🙈";
+            icon.innerText = "🙈"; 
         } else {
             input.type = "password";
-            icon.innerText = "👁️";
+            icon.innerText = "👁️"; 
         }
     }
 
     function handleEnter(e) { if (e.key === 'Enter') unlockApp(); }
-
+    
     function unlockApp() {
         const pass = document.getElementById('passInput').value;
         if (pass === MASTER_KEY) {
@@ -467,7 +318,7 @@
     }
 
     function openPopup(item) {
-        selectedItemForDashboard = item;
+        selectedItemForDashboard = item; // จัดเก็บ Object ข้อมูลพนักงานลงในตัวแปร Global
         document.getElementById('popupName').innerText = item.name;
         document.getElementById('popupDetail').innerText = item.columnC ? item.columnC : "-";
         document.getElementById('dashboardBtn').innerText = `${item.name} Dashboard`;
@@ -475,30 +326,39 @@
     }
 
     function closeInfo() { document.getElementById('infoOverlay').style.display = 'none'; }
-
+    
     async function goToDashboard() {
         if (!selectedItemForDashboard || !selectedItemForDashboard.name) {
             window.location.href = "Dashboard404/index.html";
             return;
         }
 
-        const targetFolderName = selectedItemForDashboard.name.trim();
+        // ตัดช่องว่างหน้าหลังชื่อออก เพื่อป้องกันปัญหาเว้นวรรคในชื่อโฟลเดอร์
+        const targetFolderName = selectedItemForDashboard.name.trim(); 
         const targetUrl = `${targetFolderName}/index.html`;
         const fallbackUrl = "Dashboard404/index.html";
 
+        // แสดงสถานะเช็กเงื่อนไขระบบชั่วคราวที่ปุ่ม
         const btn = document.getElementById('dashboardBtn');
+        const originalText = btn.innerText;
         btn.innerText = "Checking Repository...";
         btn.disabled = true;
 
         try {
+            /* 
+               ทำการ Fetch ข้อมูลแบบ HEAD request ไปที่ Path เป้าหมายบน Repository ของคุณ
+               วิธีนี้เป็นมาตรฐานที่เร็วและดีที่สุด เนื่องจากตรวจสอบว่ามีไฟล์อยู่จริงหรือไม่ 
+               โดยเบราว์เซอร์จะไม่โหลดข้อมูลขนาดของหน้าเว็บย่อยนั้นลงมาจริง ๆ
+            */
             const response = await fetch(targetUrl, { method: 'HEAD' });
-
+            
             if (response.ok) {
                 window.location.href = targetUrl;
             } else {
                 window.location.href = fallbackUrl;
             }
         } catch (error) {
+            // หากเกิดข้อผิดพลาดในการเชื่อมต่อ หรือไม่พบ Path นั้น ให้ลิงก์ไปหน้า 404 ทันที
             window.location.href = fallbackUrl;
         }
     }
@@ -510,7 +370,7 @@
         try {
             const response = await fetch(`${SHEET_API_URL}?t=${new Date().getTime()}`);
             const resJson = await response.json();
-
+            
             if (resJson.summary) {
                 document.getElementById('sumBlue').innerText = resJson.summary.blue;
                 document.getElementById('sumGreen').innerText = resJson.summary.green;
@@ -519,12 +379,12 @@
             }
 
             rawSheetData = resJson.personnel || [];
-
-            if (isInitialLoad) { renderDashboard(); isInitialLoad = false; }
+            
+            if (isInitialLoad) { renderDashboard(); isInitialLoad = false; } 
             else { updateColorsAndDataOnly(); }
             statusEl.innerHTML = '✅';
-        } catch (error) {
-            console.error(error);
+        } catch (error) { 
+            console.error(error); 
             statusEl.innerHTML = '❌';
         }
     }
@@ -560,7 +420,7 @@
             groupDiv.className = 'group-container';
             groupDiv.id = `container-${g}`;
             groupDiv.innerHTML = `<div class="group-header">${FIXED_GROUP_NAMES[g]}</div>`;
-
+            
             const contentDiv = document.createElement('div');
             contentDiv.className = `group-content ${g <= 3 ? 'large-group' : 'small-group'}`;
             contentDiv.id = `group-${g}`;
@@ -587,10 +447,10 @@
                     await updateLatestGroupInSheet(itemEl.dataset.rowindex, newGroupName);
                     saveAllGroupsOrder();
                     const itemData = rawSheetData.find(d => d.id === itemEl.id);
-                    if (itemData) {
-                        itemData.isUnknownGroup = false;
-                        itemData.latestGroup = newGroupName;
-                        applyColor(itemEl, itemData);
+                    if(itemData) { 
+                        itemData.isUnknownGroup = false; 
+                        itemData.latestGroup = newGroupName; 
+                        applyColor(itemEl, itemData); 
                     }
                     document.getElementById('syncStatus').innerHTML = '✅';
                 }
@@ -605,7 +465,7 @@
         div.dataset.rowindex = item.rowIndex;
         div.innerText = item.name;
         applyColor(div, item);
-        div.onclick = () => openPopup(item);
+        div.onclick = () => openPopup(item); 
         return div;
     }
 
@@ -624,9 +484,9 @@
     }
 
     async function updateLatestGroupInSheet(rowIndex, newGroupName) {
-        try {
-            await fetch(SHEET_API_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ rowIndex, newGroupName }) });
-        }
+        try { 
+            await fetch(SHEET_API_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ rowIndex, newGroupName }) }); 
+        } 
         catch (e) { console.error(e); }
     }
 
@@ -645,9 +505,9 @@
             document.getElementById('passInput').focus();
         }
         loadSheetData();
-        setInterval(() => {
+        setInterval(() => { 
             const now = new Date();
-            document.getElementById('liveClock').innerText = `${now.toLocaleDateString('en-GB')} ${now.toLocaleTimeString('th-TH')}`;
+            document.getElementById('liveClock').innerText = `${now.toLocaleDateString('en-GB')} ${now.toLocaleTimeString('th-TH')}`; 
         }, 1000);
         setInterval(loadSheetData, 57000);
     };
