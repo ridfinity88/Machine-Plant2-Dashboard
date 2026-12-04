@@ -129,11 +129,28 @@ body{
 .sku-label{color:var(--muted);font-weight:500;font-size:11px}
 .product-name{font-size:clamp(20px,2.4vw,30px);font-weight:800;line-height:1.3;margin:0;color:var(--text);word-break:break-word}
 
-.hero-side{padding:18px;display:flex;flex-direction:column;justify-content:space-between}
+.hero-side{padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;overflow:hidden}
 .side-label{color:var(--muted);font-size:11px}
 .big-status{font-size:clamp(16px,1.45vw,20px);font-weight:800;margin:8px 0 4px;line-height:1.3;color:var(--lime);transition:color .3s}
-.progress-head{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin:12px 0 6px;font-weight:600}
-.progress{height:10px;border-radius:20px;background:#0b1728;overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+.progress-head{
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  color:var(--muted);font-size:clamp(12px,1.05vw,15px);margin:8px 0 8px;font-weight:700;
+  min-width:0;flex-wrap:wrap;
+}
+.progress-head span:first-child{letter-spacing:.4px;color:#c8dcf0;min-width:0}
+#progressText{
+  font-size:clamp(17px,1.5vw,24px);
+  font-weight:800;
+  color:var(--text);
+  font-variant-numeric:tabular-nums;
+  line-height:1.1;
+  flex-shrink:0;
+}
+.progress{
+  height:20px;width:100%;border-radius:20px;background:#0b1728;
+  overflow:hidden;border:1px solid rgba(255,255,255,.08);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.45);
+}
 .progress span{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--lime));border-radius:20px;transition:width .5s ease}
 
 .metrics{display:grid;grid-template-columns:1.45fr repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}
@@ -298,6 +315,9 @@ body{
   .product-showcase{flex-direction:row;gap:14px}
   .product-img-wrap{width:96px;height:96px;border-radius:14px}
   .hero-side{padding:18px}
+  .progress-head{font-size:13px}
+  #progressText{font-size:20px}
+  .progress{height:18px}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .metric{min-height:112px;padding:14px}
   .metric-value{font-size:23px}
