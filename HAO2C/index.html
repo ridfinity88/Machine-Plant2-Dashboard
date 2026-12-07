@@ -545,7 +545,7 @@
     const SPREADSHEET_ID = "1lhYka2bJqX942P1YM7NswWeHCLRMvhb2LwO9lmZMfVM";
     const SHEET_NAME = "Dashboard";
 
-    // อัปเดตข้อมูลอัตโนมัติทุก 30 วินาที
+    // อัปเดตข้อมูล Dashboard และกราฟอัตโนมัติทุก 30 วินาที
     const REFRESH_INTERVAL_MS = 30000;
 
     // เซลล์เวลาสำหรับแกน X ของกราฟ (A11 อยู่ซ้ายสุด ไล่ไปขวาจนจบที่ A70)
@@ -1002,7 +1002,12 @@
 
     async function loadSheetData() {
       try {
-        const cellMap = await fetchRangeToCellMap();
+        const extraRefs = [];
+        if (activePopupBoxIndex !== null) {
+          const [boxKey] = boxEntries[activePopupBoxIndex];
+          extraRefs.push(...(CHART_SERIES_CONFIG[boxKey] || []), ...TIME_AXIS_CELLS);
+        }
+        const cellMap = await fetchRangeToCellMap(extraRefs);
         applyValuesByCellMap(cellMap);
       } catch (error) {
         console.error("โหลดข้อมูล Google Sheets ไม่สำเร็จ:", error);
@@ -1099,7 +1104,6 @@
       }
 
       // แกน X: แสดงเฉพาะเวลาจริงที่ดึงมาจาก A11 (ซ้ายสุด) ถึง A70 (ขวาสุด)
-      // เอียงข้อความ -45 องศา เพื่อให้แสดงครบทุกช่องเวลาและพอดีกับกรอบกราฟโดยไม่ทับซ้อน
       const fontSize = plotWidth < 700 ? 9 : 10;
       ctx.font = `600 ${fontSize}px Inter, 'Noto Sans Thai', sans-serif`;
 
@@ -1119,7 +1123,6 @@
 
         const labelText = timeLabels[i];
         if (labelText !== "") {
-          // ขีดบอกตำแหน่งเวลาบนเส้นแกน X
           ctx.strokeStyle = "rgba(203, 213, 225, 0.45)";
           ctx.beginPath();
           ctx.moveTo(x, plotBottom);
