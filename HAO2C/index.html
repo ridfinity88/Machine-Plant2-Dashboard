@@ -374,6 +374,12 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .chart-modal-title-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
     .chart-modal-title {
       margin: 0;
       text-align: center;
@@ -381,6 +387,19 @@
       font-weight: 800;
       color: var(--text);
     }
+    .trigger-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .trigger-badge-high { color: #f87171; }
+    .trigger-badge-low { color: #60a5fa; }
+    .trigger-save-status { color: #94a3b8; font-weight: 600; }
     .chart-modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -422,6 +441,7 @@
       width: 100%;
       height: 100%;
       display: block;
+      touch-action: none;
     }
 
     @media (max-width: 1100px) {
@@ -526,7 +546,14 @@
     <div class="chart-modal-dialog">
       <div class="chart-modal-header">
         <div class="chart-modal-row-label" id="chartModalRowLabel"></div>
-        <h2 class="chart-modal-title" id="chartModalTitle">กราฟแสดงข้อมูล</h2>
+        <div class="chart-modal-title-group">
+          <h2 class="chart-modal-title" id="chartModalTitle">กราฟแสดงข้อมูล</h2>
+          <div class="trigger-status-bar">
+            <span class="trigger-badge-high" id="triggerHighInfo">Trigger High (แถว 5): —</span>
+            <span class="trigger-badge-low" id="triggerLowInfo">Trigger Low (แถว 9): —</span>
+            <span class="trigger-save-status" id="triggerSaveStatus">ลากเส้นสีแดง/น้ำเงินเพื่อปรับค่า</span>
+          </div>
+        </div>
         <div class="chart-modal-actions">
           <button class="chart-close-btn" type="button" id="closeChartModal" aria-label="ปิดหน้าต่าง">
             ✕ ปิด
@@ -540,7 +567,7 @@
   </div>
 
   <script>
-    // ===================== ตั้งค่าการดึงข้อมูล =====================
+    // ===================== ตั้งค่าการดึงและบันทึกข้อมูล =====================
     const WEB_APP_URL = "";
     const SPREADSHEET_ID = "1lhYka2bJqX942P1YM7NswWeHCLRMvhb2LwO9lmZMfVM";
     const SHEET_NAME = "Dashboard";
@@ -744,6 +771,32 @@
     let latestCellMap = {};
     let activePopupBoxIndex = null;
 
+    let currentChartGeometry = null;
+    let draggingTrigger = null; // "high" | "low" | null
+    let pendingTriggerDraft = { high: null, low: null };
+
+    function getColumnForBox(boxIndex) {
+      const [boxKey, cfg] = boxEntries[boxIndex];
+      if (BOX_COLUMN_MAP[boxKey]) return BOX_COLUMN_MAP[boxKey];
+      const match = String(cfg[2] || "").trim().toUpperCase().match(/^([A-Z]+)\d+$/);
+      return match ? match[1] : "B";
+    }
+
+    function getTriggerCellRefsForBox(boxIndex) {
+      const col = getColumnForBox(boxIndex);
+      return {
+        highCell: `${col}5`,
+        lowCell: `${col}9`
+      };
+    }
+
+    function parseNumericCell(cellRef) {
+      const raw = cellRef ? latestCellMap[cellRef] : undefined;
+      if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+      const num = parseFloat(String(raw).replace(/,/g, ""));
+      return Number.isNaN(num) ? null : num;
+    }
+
     function formatCellValue(cellValue) {
       if (cellValue === null || cellValue === undefined) return "—";
       const text = String(cellValue).trim();
@@ -905,12 +958,13 @@
           valueElements[i].textContent = nextText;
         }
       }
-      if (activePopupBoxIndex !== null) {
+      if (activePopupBoxIndex !== null && !draggingTrigger) {
+        pendingTriggerDraft = { high: null, low: null };
         renderLineChart(activePopupBoxIndex);
       }
     }
 
-    function fetchViaJsonp(baseUrl, bounds) {
+    function fetchViaJsonp(baseUrl, paramsObj) {
       return new Promise((resolve, reject) => {
         const cbName = "__hao2cSheetCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const script = document.createElement("script");
@@ -937,8 +991,7 @@
         };
 
         const params = new URLSearchParams({
-          sheet: SHEET_NAME,
-          range: bounds.range,
+          ...paramsObj,
           callback: cbName,
           _t: String(Date.now())
         });
@@ -953,7 +1006,10 @@
 
       const cleanWebApp = (WEB_APP_URL || "").trim();
       if (cleanWebApp && !cleanWebApp.includes("ใส่_")) {
-        const data = await fetchViaJsonp(cleanWebApp, bounds);
+        const data = await fetchViaJsonp(cleanWebApp, {
+          sheet: SHEET_NAME,
+          range: bounds.range
+        });
         if (!data || !data.ok) throw new Error("Invalid Apps Script response");
 
         if (data.cells && typeof data.cells === "object") {
@@ -1000,13 +1056,22 @@
       return cellMap;
     }
 
+    function getChartExtraRefs(boxIndex) {
+      const [boxKey] = boxEntries[boxIndex];
+      const { highCell, lowCell } = getTriggerCellRefsForBox(boxIndex);
+      return [
+        ...(CHART_SERIES_CONFIG[boxKey] || []),
+        ...TIME_AXIS_CELLS,
+        highCell,
+        lowCell
+      ];
+    }
+
     async function loadSheetData() {
       try {
-        const extraRefs = [];
-        if (activePopupBoxIndex !== null) {
-          const [boxKey] = boxEntries[activePopupBoxIndex];
-          extraRefs.push(...(CHART_SERIES_CONFIG[boxKey] || []), ...TIME_AXIS_CELLS);
-        }
+        const extraRefs = activePopupBoxIndex !== null
+          ? getChartExtraRefs(activePopupBoxIndex)
+          : [];
         const cellMap = await fetchRangeToCellMap(extraRefs);
         applyValuesByCellMap(cellMap);
       } catch (error) {
@@ -1015,19 +1080,59 @@
     }
 
     async function loadChartSeriesForBox(boxIndex) {
-      const [boxKey] = boxEntries[boxIndex];
-      const seriesCells = CHART_SERIES_CONFIG[boxKey] || [];
-      const refsToFetch = [...seriesCells, ...TIME_AXIS_CELLS];
+      const refsToFetch = getChartExtraRefs(boxIndex);
       if (!refsToFetch.length) return;
 
       try {
         const cellMap = await fetchRangeToCellMap(refsToFetch);
         latestCellMap = { ...latestCellMap, ...cellMap };
-        if (activePopupBoxIndex === boxIndex) {
+        if (activePopupBoxIndex === boxIndex && !draggingTrigger) {
+          pendingTriggerDraft = { high: null, low: null };
           renderLineChart(boxIndex);
         }
       } catch (error) {
         console.error("โหลดข้อมูลกราฟจาก Google Sheets ไม่สำเร็จ:", error);
+      }
+    }
+
+    async function saveTriggerCellToSheet(cellRef, numericValue) {
+      const triggerSaveStatus = document.getElementById("triggerSaveStatus");
+      latestCellMap[cellRef] = numericValue;
+
+      const cleanWebApp = (WEB_APP_URL || "").trim();
+      if (!cleanWebApp || cleanWebApp.includes("ใส่_")) {
+        if (triggerSaveStatus) {
+          triggerSaveStatus.textContent = `อัปเดต ${cellRef} = ${numericValue} บนหน้าจอแล้ว (ตั้ง WEB_APP_URL เพื่อบันทึกเข้าชีต)`;
+          triggerSaveStatus.style.color = "#fbbf24";
+        }
+        return;
+      }
+
+      if (triggerSaveStatus) {
+        triggerSaveStatus.textContent = `กำลังบันทึก ${cellRef} = ${numericValue} ลง Google Sheet...`;
+        triggerSaveStatus.style.color = "#38bdf8";
+      }
+
+      try {
+        const res = await fetchViaJsonp(cleanWebApp, {
+          action: "setCell",
+          sheet: SHEET_NAME,
+          cell: cellRef,
+          value: String(numericValue)
+        });
+        if (!res || res.status === "error" || res.ok === false) {
+          throw new Error((res && res.message) || "Save failed");
+        }
+        if (triggerSaveStatus) {
+          triggerSaveStatus.textContent = `บันทึก ${cellRef} = ${numericValue} สำเร็จ`;
+          triggerSaveStatus.style.color = "#34d399";
+        }
+      } catch (err) {
+        console.error("บันทึกค่า Trigger ลง Google Sheet ไม่สำเร็จ:", err);
+        if (triggerSaveStatus) {
+          triggerSaveStatus.textContent = `บันทึก ${cellRef} ไม่สำเร็จ: ${err.message}`;
+          triggerSaveStatus.style.color = "#f87171";
+        }
       }
     }
 
@@ -1037,8 +1142,9 @@
     const chartModalTitle = document.getElementById("chartModalTitle");
     const closeChartModalBtn = document.getElementById("closeChartModal");
     const lineChartCanvas = document.getElementById("lineChartCanvas");
+    const triggerHighInfo = document.getElementById("triggerHighInfo");
+    const triggerLowInfo = document.getElementById("triggerLowInfo");
 
-    // ดึงเฉพาะข้อความเวลาจริงจากช่อง A11 ถึง A70 (ไม่สร้างตัวเลขสมมติ)
     function getTimeLabelsFromA11ToA70() {
       return TIME_AXIS_CELLS.map((cellRef) => {
         const raw = latestCellMap[cellRef];
@@ -1062,6 +1168,42 @@
       return points;
     }
 
+    function getCurrentTriggerValues(boxIndex) {
+      const { highCell, lowCell } = getTriggerCellRefsForBox(boxIndex);
+      const sheetHigh = parseNumericCell(highCell);
+      const sheetLow = parseNumericCell(lowCell);
+
+      const high = pendingTriggerDraft.high !== null ? pendingTriggerDraft.high : sheetHigh;
+      const low = pendingTriggerDraft.low !== null ? pendingTriggerDraft.low : sheetLow;
+
+      return { highCell, lowCell, high, low };
+    }
+
+    function updateTriggerHeaderLabels(boxIndex, high, low, highCell, lowCell) {
+      const [, cfg] = boxEntries[boxIndex];
+      const unit = cfg[1] ? ` ${cfg[1]}` : "";
+      triggerHighInfo.textContent = `Trigger High (${highCell}): ${high !== null ? high + unit : "—"}`;
+      triggerLowInfo.textContent = `Trigger Low (${lowCell}): ${low !== null ? low + unit : "—"}`;
+    }
+
+    function roundToScaleStep(val, step) {
+      if (!step || step <= 0) return Number(val.toFixed(1));
+      const rounded = Math.round(val / step) * step;
+      const decimals = step >= 1 ? 0 : Math.min(2, String(step).split(".")[1]?.length || 1);
+      return Number(rounded.toFixed(decimals));
+    }
+
+    function valueToPlotY(val, minVal, maxVal, plotTop, plotBottom) {
+      const yRatio = (val - minVal) / (maxVal - minVal);
+      return plotBottom - Math.min(1, Math.max(0, yRatio)) * (plotBottom - plotTop);
+    }
+
+    function plotYToValue(y, minVal, maxVal, plotTop, plotBottom) {
+      const clampedY = Math.min(plotBottom, Math.max(plotTop, y));
+      const ratio = (plotBottom - clampedY) / Math.max(1, (plotBottom - plotTop));
+      return minVal + ratio * (maxVal - minVal);
+    }
+
     function renderLineChart(boxIndex) {
       const canvas = lineChartCanvas;
       const rect = canvas.getBoundingClientRect();
@@ -1080,7 +1222,7 @@
 
       const padLeft = 72;
       const padRight = 32;
-      const padTop = 26;
+      const padTop = 28;
       const padBottom = 68;
 
       const plotLeft = padLeft;
@@ -1094,7 +1236,12 @@
 
       const points = getSeriesForBox(boxIndex);
       const timeLabels = getTimeLabelsFromA11ToA70();
+      const { highCell, lowCell, high, low } = getCurrentTriggerValues(boxIndex);
+      updateTriggerHeaderLabels(boxIndex, high, low, highCell, lowCell);
+
       const validNums = points.filter(v => typeof v === "number" && !Number.isNaN(v));
+      if (typeof high === "number" && !Number.isNaN(high)) validNums.push(high);
+      if (typeof low === "number" && !Number.isNaN(low)) validNums.push(low);
 
       let minVal = validNums.length ? Math.min(...validNums) : 0;
       let maxVal = validNums.length ? Math.max(...validNums) : 100;
@@ -1103,12 +1250,15 @@
         maxVal = maxVal + 10;
       }
 
+      const rawRange = maxVal - minVal;
+      const step = rawRange > 100 ? 1 : rawRange > 10 ? 0.5 : 0.1;
+
       // แกน X: แสดงเฉพาะเวลาจริงที่ดึงมาจาก A11 (ซ้ายสุด) ถึง A70 (ขวาสุด)
       const fontSize = plotWidth < 700 ? 9 : 10;
       ctx.font = `600 ${fontSize}px Inter, 'Noto Sans Thai', sans-serif`;
 
       for (let i = 0; i < 60; i++) {
-        const xRatio = i / 59; // i=0 (A11) อยู่ซ้ายสุด, i=59 (A70) อยู่ขวาสุด
+        const xRatio = i / 59;
         const x = plotLeft + xRatio * plotWidth;
         const isBoundary = i === 0 || i === 59;
 
@@ -1171,15 +1321,14 @@
       ctx.lineTo(plotRight, plotBottom);
       ctx.stroke();
 
-      // วาดกราฟเส้น (ตำแหน่งจุดที่ i ตรงกับเวลาที่ i ใน A11..A70 พอดี)
+      // วาดกราฟเส้นข้อมูลหลัก
       const coords = [];
       for (let i = 0; i < 60; i++) {
         const val = points[i];
         if (typeof val !== "number" || Number.isNaN(val)) continue;
         const xRatio = i / 59;
-        const yRatio = (val - minVal) / (maxVal - minVal);
         const x = plotLeft + xRatio * plotWidth;
-        const y = plotBottom - Math.min(1, Math.max(0, yRatio)) * plotHeight;
+        const y = valueToPlotY(val, minVal, maxVal, plotTop, plotBottom);
         coords.push({ x, y, val, timeLabel: timeLabels[i] });
       }
 
@@ -1201,18 +1350,188 @@
         }
       }
 
+      // วาดเส้น Trigger High (สีแดง - แถว 5) และ Trigger Low (สีน้ำเงิน - แถว 9)
+      const effectiveHigh = typeof high === "number" && !Number.isNaN(high) ? high : maxVal;
+      const effectiveLow = typeof low === "number" && !Number.isNaN(low) ? low : minVal;
+
+      const highY = valueToPlotY(effectiveHigh, minVal, maxVal, plotTop, plotBottom);
+      const lowY = valueToPlotY(effectiveLow, minVal, maxVal, plotTop, plotBottom);
+
+      function drawThresholdLine(yPos, colorHex, tagText, valText) {
+        ctx.save();
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, yPos);
+        ctx.lineTo(plotRight, yPos);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const pillText = `${tagText}: ${valText}`;
+        ctx.font = "700 11px Inter, 'Noto Sans Thai', sans-serif";
+        const textW = ctx.measureText(pillText).width;
+        const pillW = textW + 18;
+        const pillH = 22;
+        const pillX = Math.max(plotLeft + 4, plotRight - pillW - 6);
+        const pillY = Math.min(plotBottom - pillH - 2, Math.max(plotTop + 2, yPos - pillH / 2));
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.fillRect(pillX, pillY, pillW, pillH);
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pillX, pillY, pillW, pillH);
+
+        ctx.fillStyle = colorHex;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pillText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+        ctx.restore();
+      }
+
+      drawThresholdLine(
+        highY,
+        "#ef4444",
+        `Trigger High (${highCell})`,
+        high !== null ? high : "—"
+      );
+      drawThresholdLine(
+        lowY,
+        "#3b82f6",
+        `Trigger Low (${lowCell})`,
+        low !== null ? low : "—"
+      );
+
+      currentChartGeometry = {
+        boxIndex,
+        plotLeft,
+        plotRight,
+        plotTop,
+        plotBottom,
+        minVal,
+        maxVal,
+        step,
+        highCell,
+        lowCell,
+        highY,
+        lowY
+      };
+
       ctx.restore();
     }
+
+    function getCanvasLocalCoords(clientX, clientY) {
+      const rect = lineChartCanvas.getBoundingClientRect();
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function detectTriggerAtY(y) {
+      if (!currentChartGeometry) return null;
+      const { highY, lowY, plotTop, plotBottom } = currentChartGeometry;
+      if (y < plotTop - 16 || y > plotBottom + 16) return null;
+
+      const distHigh = Math.abs(y - highY);
+      const distLow = Math.abs(y - lowY);
+      const hitRadius = 16;
+
+      if (distHigh <= hitRadius && distLow <= hitRadius) {
+        return distHigh <= distLow ? "high" : "low";
+      }
+      if (distHigh <= hitRadius) return "high";
+      if (distLow <= hitRadius) return "low";
+      return null;
+    }
+
+    lineChartCanvas.addEventListener("pointerdown", (e) => {
+      if (!currentChartGeometry || activePopupBoxIndex === null) return;
+      const pos = getCanvasLocalCoords(e.clientX, e.clientY);
+      const target = detectTriggerAtY(pos.y);
+      if (!target) return;
+
+      draggingTrigger = target;
+      lineChartCanvas.setPointerCapture(e.pointerId);
+      lineChartCanvas.style.cursor = "ns-resize";
+
+      const { high, low } = getCurrentTriggerValues(activePopupBoxIndex);
+      pendingTriggerDraft = {
+        high: high !== null ? high : currentChartGeometry.maxVal,
+        low: low !== null ? low : currentChartGeometry.minVal
+      };
+      renderLineChart(activePopupBoxIndex);
+    });
+
+    lineChartCanvas.addEventListener("pointermove", (e) => {
+      if (!currentChartGeometry || activePopupBoxIndex === null) return;
+      const pos = getCanvasLocalCoords(e.clientX, e.clientY);
+
+      if (!draggingTrigger) {
+        const hoverTarget = detectTriggerAtY(pos.y);
+        lineChartCanvas.style.cursor = hoverTarget ? "ns-resize" : "default";
+        return;
+      }
+
+      const rawVal = plotYToValue(
+        pos.y,
+        currentChartGeometry.minVal,
+        currentChartGeometry.maxVal,
+        currentChartGeometry.plotTop,
+        currentChartGeometry.plotBottom
+      );
+      const snappedVal = roundToScaleStep(rawVal, currentChartGeometry.step);
+
+      if (draggingTrigger === "high") {
+        const minAllowed = pendingTriggerDraft.low !== null ? pendingTriggerDraft.low : currentChartGeometry.minVal;
+        pendingTriggerDraft.high = Math.max(snappedVal, minAllowed);
+      } else if (draggingTrigger === "low") {
+        const maxAllowed = pendingTriggerDraft.high !== null ? pendingTriggerDraft.high : currentChartGeometry.maxVal;
+        pendingTriggerDraft.low = Math.min(snappedVal, maxAllowed);
+      }
+
+      renderLineChart(activePopupBoxIndex);
+    });
+
+    function finishTriggerDrag(e) {
+      if (!draggingTrigger || !currentChartGeometry || activePopupBoxIndex === null) return;
+      if (e && lineChartCanvas.hasPointerCapture(e.pointerId)) {
+        lineChartCanvas.releasePointerCapture(e.pointerId);
+      }
+
+      const dragged = draggingTrigger;
+      draggingTrigger = null;
+      lineChartCanvas.style.cursor = "default";
+
+      const { highCell, lowCell } = getTriggerCellRefsForBox(activePopupBoxIndex);
+      const updatedVal = dragged === "high" ? pendingTriggerDraft.high : pendingTriggerDraft.low;
+      const targetCell = dragged === "high" ? highCell : lowCell;
+
+      if (typeof updatedVal === "number" && !Number.isNaN(updatedVal)) {
+        saveTriggerCellToSheet(targetCell, updatedVal);
+      }
+      renderLineChart(activePopupBoxIndex);
+    }
+
+    lineChartCanvas.addEventListener("pointerup", finishTriggerDrag);
+    lineChartCanvas.addEventListener("pointercancel", finishTriggerDrag);
 
     function openChartPopup(boxIndex) {
       const [boxKey, cfg] = boxEntries[boxIndex];
       const nameA = cfg[0] || boxKey;
       const unitB = cfg[1] ? ` (${cfg[1]})` : "";
       const rowLabel = getMeterRowNameForBox(boxIndex);
+      const triggerSaveStatus = document.getElementById("triggerSaveStatus");
 
       activePopupBoxIndex = boxIndex;
+      pendingTriggerDraft = { high: null, low: null };
+      draggingTrigger = null;
       chartModalRowLabel.textContent = rowLabel;
       chartModalTitle.textContent = `${nameA}${unitB}`;
+      if (triggerSaveStatus) {
+        triggerSaveStatus.textContent = "ลากเส้นสีแดง/น้ำเงินเพื่อปรับค่า";
+        triggerSaveStatus.style.color = "#94a3b8";
+      }
       chartModal.hidden = false;
 
       requestAnimationFrame(() => renderLineChart(boxIndex));
@@ -1221,6 +1540,9 @@
 
     function closeChartPopup() {
       activePopupBoxIndex = null;
+      draggingTrigger = null;
+      pendingTriggerDraft = { high: null, low: null };
+      currentChartGeometry = null;
       chartModal.hidden = true;
     }
 
@@ -1256,3 +1578,6 @@
   </script>
 </body>
 </html>
+
+
+อย่าลืมใส่ URL ของ Google Apps Script Web App ลงใน `WEB_APP_URL` เพื่อให้การลากเส้นบันทึกลง Google Sheet ได้สมบูรณ์ครับ[cite: 3]
