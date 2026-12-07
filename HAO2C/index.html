@@ -189,6 +189,32 @@
       outline-offset: 1px;
     }
 
+    /* แจ้งเตือนเมื่อค่าหลักเกิน Tigger High หรือ Tigger Low ต่อเนื่อง 3 นาที */
+    @keyframes triggerBlinkRed {
+      0%, 100% {
+        border-color: #ef4444;
+        background: linear-gradient(150deg, rgba(153, 27, 27, .98), rgba(69, 10, 10, .99));
+        box-shadow: 0 0 18px rgba(239, 68, 68, .75), inset 0 0 12px rgba(248, 113, 113, .28);
+      }
+      50% {
+        border-color: #fca5a5;
+        background: linear-gradient(150deg, rgba(220, 38, 38, .98), rgba(127, 29, 29, .99));
+        box-shadow: 0 0 24px rgba(248, 113, 113, .95), inset 0 0 16px rgba(254, 202, 202, .38);
+      }
+    }
+    .tile.trigger-alarm {
+      animation: triggerBlinkRed 0.9s infinite;
+      z-index: 3;
+    }
+    .tile.trigger-alarm::before {
+      background: linear-gradient(90deg, transparent, #fca5a5, transparent);
+      opacity: 1;
+    }
+    .tile.trigger-alarm .tile-meta .a-label {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
     /* กล่องด้านซ้ายของแถวที่ 2-11 (Power Meter1 - Power Meter10): สีเด่นชัดและข้อความอยู่ตรงกลาง */
     .tile.meter-label {
       justify-content: center;
@@ -659,7 +685,7 @@
       <div class="password-modal-header">
         <h2 class="password-modal-title" id="historyPasswordTitle">ยืนยันรหัสผ่านเข้าสู่ History</h2>
       </div>
-      <p class="password-modal-desc">กรุณากรอกรหัสผ่านเพื่อเปิดหน้าข้อมูลประวัติ</p>
+      <p class="password-modal-desc">กรุณากรอกรหัสผ่านเพื่อเปิดหน้าข้อมูลประวัติ (Google Sheets)</p>
       <div class="password-input-wrap">
         <input
           class="password-input"
@@ -732,6 +758,9 @@
 
     // อัปเดตข้อมูล Dashboard และกราฟอัตโนมัติทุก 30 วินาที
     const REFRESH_INTERVAL_MS = 30000;
+
+    // ระยะเวลาต่อเนื่องที่ต้องเกิน Tigger High หรือ Tigger Low (3 นาที = 180,000 ms)
+    const TRIGGER_BREACH_DURATION_MS = 3 * 60 * 1000;
 
     // เซลล์เวลาสำหรับแกน X ของกราฟ (A11 อยู่ซ้ายสุด ไล่ไปขวาจนจบที่ A70)
     const TIME_AXIS_CELLS = Array.from({ length: 60 }, (_, i) => `A${i + 11}`);
@@ -928,7 +957,16 @@
 
     const featuredGrid = document.getElementById("featuredGrid");
     const grid = document.getElementById("dashboardGrid");
+    const tileElements = [];
+    const labelElements = [];
     const valueElements = [];
+
+    // เก็บสถานะการเกิน Trigger ต่อเนื่องของแต่ละกล่อง: { side: "high"|"low"|null, since: number|null, triggered: boolean }
+    const breachTrackers = Array.from({ length: TOTAL_TILES }, () => ({
+      side: null,
+      since: null,
+      triggered: false
+    }));
 
     let latestCellMap = {};
     let activePopupBoxIndex = null;
@@ -937,6 +975,39 @@
     let draggingTrigger = null; // "high" | "low" | null
     let pendingTriggerDraft = { high: null, low: null };
     let activePointIndex = null; // เก็บ index ของจุดสีเหลืองที่กำลังชี้หรือกดเลือก
+
+    function cellRefToCoords(ref) {
+      const match = String(ref || "").trim().toUpperCase().match(/^([A-Z]+)(\d+)$/);
+      if (!match) return null;
+      const letters = match[1];
+      const row = parseInt(match[2], 10);
+      let col = 0;
+      for (let i = 0; i < letters.length; i++) {
+        col = col * 26 + (letters.charCodeAt(i) - 64);
+      }
+      return { row, col };
+    }
+
+    function coordsToCellRef(row, col) {
+      let c = col;
+      let letters = "";
+      while (c > 0) {
+        const rem = (c - 1) % 26;
+        letters = String.fromCharCode(65 + rem) + letters;
+        c = Math.floor((c - 1) / 26);
+      }
+      return `${letters}${row}`;
+    }
+
+    const MIN_MAIN_COL = cellRefToCoords("B7").col;
+    const MAX_MAIN_COL = cellRefToCoords("DU7").col;
+
+    function isMainMonitoredBox(boxIndex) {
+      const [, cfg] = boxEntries[boxIndex];
+      const coords = cellRefToCoords(cfg[2]);
+      if (!coords || coords.row !== 7) return false;
+      return coords.col >= MIN_MAIN_COL && coords.col <= MAX_MAIN_COL;
+    }
 
     function getColumnForBox(boxIndex) {
       const [boxKey, cfg] = boxEntries[boxIndex];
@@ -953,11 +1024,15 @@
       };
     }
 
-    function parseNumericCell(cellRef) {
-      const raw = cellRef ? latestCellMap[cellRef] : undefined;
+    function parseNumericFromRaw(raw) {
       if (raw === null || raw === undefined || String(raw).trim() === "") return null;
       const num = parseFloat(String(raw).replace(/,/g, ""));
       return Number.isNaN(num) ? null : num;
+    }
+
+    function parseNumericCell(cellRef) {
+      const raw = cellRef ? latestCellMap[cellRef] : undefined;
+      return parseNumericFromRaw(raw);
     }
 
     function formatCellValue(cellValue) {
@@ -1035,6 +1110,8 @@
 
       meta.append(a, b);
       tile.append(meta, value);
+      tileElements[boxIndex] = tile;
+      labelElements[boxIndex] = a;
       valueElements[boxIndex] = value;
 
       tile.addEventListener("click", () => openChartPopup(boxIndex));
@@ -1046,29 +1123,6 @@
       });
 
       return tile;
-    }
-
-    function cellRefToCoords(ref) {
-      const match = String(ref || "").trim().toUpperCase().match(/^([A-Z]+)(\d+)$/);
-      if (!match) return null;
-      const letters = match[1];
-      const row = parseInt(match[2], 10);
-      let col = 0;
-      for (let i = 0; i < letters.length; i++) {
-        col = col * 26 + (letters.charCodeAt(i) - 64);
-      }
-      return { row, col };
-    }
-
-    function coordsToCellRef(row, col) {
-      let c = col;
-      let letters = "";
-      while (c > 0) {
-        const rem = (c - 1) % 26;
-        letters = String.fromCharCode(65 + rem) + letters;
-        c = Math.floor((c - 1) / 26);
-      }
-      return `${letters}${row}`;
     }
 
     function getBoundingRange(extraRefs = []) {
@@ -1085,7 +1139,7 @@
         if (coords.col < minCol) minCol = coords.col;
         if (coords.col > maxCol) maxCol = coords.col;
       }
-      if (!isFinite(minRow)) return { range: "B7:EC7", minRow: 7, minCol: 2, cols: 106 };
+      if (!isFinite(minRow)) return { range: "B5:EC9", minRow: 5, minCol: 2, cols: 106 };
       return {
         range: `${coordsToCellRef(minRow, minCol)}:${coordsToCellRef(maxRow, maxCol)}`,
         minRow,
@@ -1094,9 +1148,22 @@
       };
     }
 
+    function getDashboardBaseRefs() {
+      const refs = [];
+      for (let i = 0; i < TOTAL_TILES; i++) {
+        if (isMainMonitoredBox(i)) {
+          const { highCell, lowCell } = getTriggerCellRefsForBox(i);
+          refs.push(highCell, lowCell);
+        }
+      }
+      return refs;
+    }
+
     function initTiles() {
       featuredGrid.innerHTML = "";
       grid.innerHTML = "";
+      tileElements.length = 0;
+      labelElements.length = 0;
       valueElements.length = 0;
 
       for (let i = 0; i < Math.min(FIRST_ROW_COUNT, TOTAL_TILES); i++) {
@@ -1116,17 +1183,87 @@
       }
     }
 
+    function evaluateTriggerBreaches(now = Date.now()) {
+      for (let i = 0; i < TOTAL_TILES; i++) {
+        const [boxKey, cfg] = boxEntries[i];
+        const originalLabel = cfg[0] ?? boxKey;
+        const tile = tileElements[i];
+        const labelEl = labelElements[i];
+        const tracker = breachTrackers[i];
+
+        if (!isMainMonitoredBox(i)) {
+          tracker.side = null;
+          tracker.since = null;
+          tracker.triggered = false;
+          if (tile) tile.classList.remove("trigger-alarm");
+          if (labelEl && labelEl.textContent !== originalLabel) {
+            labelEl.textContent = originalLabel;
+          }
+          continue;
+        }
+
+        const cellKey = String(cfg[2] || "").trim().toUpperCase();
+        const mainVal = parseNumericFromRaw(latestCellMap[cellKey]);
+        const { highCell, lowCell } = getTriggerCellRefsForBox(i);
+        const highVal = parseNumericCell(highCell);
+        const lowVal = parseNumericCell(lowCell);
+
+        let currentSide = null;
+        if (mainVal !== null) {
+          if (highVal !== null && mainVal > highVal) {
+            currentSide = "high";
+          } else if (lowVal !== null && mainVal < lowVal) {
+            currentSide = "low";
+          }
+        }
+
+        if (currentSide !== null) {
+          if (tracker.side !== currentSide || tracker.since === null) {
+            tracker.side = currentSide;
+            tracker.since = now;
+            tracker.triggered = false;
+          } else if ((now - tracker.since) >= TRIGGER_BREACH_DURATION_MS) {
+            tracker.triggered = true;
+          }
+        } else {
+          tracker.side = null;
+          tracker.since = null;
+          tracker.triggered = false;
+        }
+
+        if (tracker.triggered && (tracker.side === "high" || tracker.side === "low")) {
+          const alarmText = tracker.side === "high" ? "Tigger High" : "Tigger Low";
+          if (tile && !tile.classList.contains("trigger-alarm")) {
+            tile.classList.add("trigger-alarm");
+          }
+          if (labelEl && labelEl.textContent !== alarmText) {
+            labelEl.textContent = alarmText;
+          }
+        } else {
+          if (tile && tile.classList.contains("trigger-alarm")) {
+            tile.classList.remove("trigger-alarm");
+          }
+          if (labelEl && labelEl.textContent !== originalLabel) {
+            labelEl.textContent = originalLabel;
+          }
+        }
+      }
+    }
+
     function applyValuesByCellMap(cellMap) {
       latestCellMap = { ...latestCellMap, ...cellMap };
       for (let i = 0; i < TOTAL_TILES; i++) {
         const [, cfg] = boxEntries[i];
         const cellKey = String(cfg[2] || "").trim().toUpperCase();
-        const rawVal = cellKey ? cellMap[cellKey] : "";
+        const rawVal = cellKey ? latestCellMap[cellKey] : "";
         const nextText = formatCellValue(rawVal);
         if (valueElements[i] && valueElements[i].textContent !== nextText) {
           valueElements[i].textContent = nextText;
         }
       }
+
+      evaluateTriggerBreaches(Date.now());
+
       if (activePopupBoxIndex !== null && !draggingTrigger) {
         pendingTriggerDraft = { high: null, low: null };
         renderLineChart(activePopupBoxIndex);
@@ -1238,9 +1375,10 @@
 
     async function loadSheetData() {
       try {
-        const extraRefs = activePopupBoxIndex !== null
-          ? getChartExtraRefs(activePopupBoxIndex)
-          : [];
+        const extraRefs = [
+          ...getDashboardBaseRefs(),
+          ...(activePopupBoxIndex !== null ? getChartExtraRefs(activePopupBoxIndex) : [])
+        ];
         const cellMap = await fetchRangeToCellMap(extraRefs);
         applyValuesByCellMap(cellMap);
       } catch (error) {
@@ -1255,6 +1393,7 @@
       try {
         const cellMap = await fetchRangeToCellMap(refsToFetch);
         latestCellMap = { ...latestCellMap, ...cellMap };
+        evaluateTriggerBreaches(Date.now());
         if (activePopupBoxIndex === boxIndex && !draggingTrigger) {
           pendingTriggerDraft = { high: null, low: null };
           renderLineChart(boxIndex);
@@ -1268,6 +1407,7 @@
       const triggerSaveStatus = document.getElementById("triggerSaveStatus");
       const roundedValue = Number(numericValue.toFixed(2));
       latestCellMap[cellRef] = roundedValue;
+      evaluateTriggerBreaches(Date.now());
 
       const cleanWebApp = (WEB_APP_URL || "").trim();
       if (!cleanWebApp || cleanWebApp.includes("ใส่_")) {
@@ -1943,6 +2083,7 @@
     initTiles();
     loadSheetData();
     setInterval(loadSheetData, REFRESH_INTERVAL_MS);
+    setInterval(() => evaluateTriggerBreaches(Date.now()), 1000);
   </script>
 </body>
 </html>
