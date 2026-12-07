@@ -548,7 +548,7 @@
     // อัปเดตข้อมูลอัตโนมัติทุก 30 วินาที
     const REFRESH_INTERVAL_MS = 30000;
 
-    // เซลล์เวลาสำหรับแกน X ของกราฟ (แถวที่ 11 ถึง 70 ในคอลัมน์ A)
+    // เซลล์เวลาสำหรับแกน X ของกราฟ (A11 อยู่ซ้ายสุด ไล่ไปขวาจนจบที่ A70)
     const TIME_AXIS_CELLS = Array.from({ length: 60 }, (_, i) => `A${i + 11}`);
 
     // ===================== ตั้งค่ารายกล่องแบบแก้ไขง่าย =====================
@@ -1026,18 +1026,18 @@
       }
     }
 
-    // ===================== POPUP และกราฟเส้น (แกน X = ค่าจาก A11:A70, แกน Y = ค่า) =====================
+    // ===================== POPUP และกราฟเส้น (แกน X = เวลาจาก A11 ซ้ายสุด -> A70 ขวาสุด) =====================
     const chartModal = document.getElementById("chartModal");
     const chartModalRowLabel = document.getElementById("chartModalRowLabel");
     const chartModalTitle = document.getElementById("chartModalTitle");
     const closeChartModalBtn = document.getElementById("closeChartModal");
     const lineChartCanvas = document.getElementById("lineChartCanvas");
 
+    // ดึงเฉพาะข้อความเวลาจริงจากช่อง A11 ถึง A70 (ไม่สร้างตัวเลขสมมติ)
     function getTimeLabelsFromA11ToA70() {
-      return TIME_AXIS_CELLS.map((cellRef, idx) => {
+      return TIME_AXIS_CELLS.map((cellRef) => {
         const raw = latestCellMap[cellRef];
-        const text = (raw === null || raw === undefined) ? "" : String(raw).trim();
-        return text !== "" ? text : `${idx + 1}`;
+        return (raw === null || raw === undefined) ? "" : String(raw).trim();
       });
     }
 
@@ -1074,9 +1074,9 @@
       const height = rect.height;
 
       const padLeft = 72;
-      const padRight = 36;
-      const padTop = 28;
-      const padBottom = 52;
+      const padRight = 32;
+      const padTop = 26;
+      const padBottom = 68;
 
       const plotLeft = padLeft;
       const plotRight = width - padRight;
@@ -1098,35 +1098,48 @@
         maxVal = maxVal + 10;
       }
 
-      // แกน X: ค่าเวลาจากช่อง A11 ถึง A70 (ดัชนี 0 ถึง 59) จากซ้ายไปขวา
-      ctx.font = "600 11px Inter, 'Noto Sans Thai', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-
-      const labelStep = plotWidth < 520 ? 10 : 5;
+      // แกน X: แสดงเฉพาะเวลาจริงที่ดึงมาจาก A11 (ซ้ายสุด) ถึง A70 (ขวาสุด)
+      // เอียงข้อความ -45 องศา เพื่อให้แสดงครบทุกช่องเวลาและพอดีกับกรอบกราฟโดยไม่ทับซ้อน
+      const fontSize = plotWidth < 700 ? 9 : 10;
+      ctx.font = `600 ${fontSize}px Inter, 'Noto Sans Thai', sans-serif`;
 
       for (let i = 0; i < 60; i++) {
-        const xRatio = i / 59;
+        const xRatio = i / 59; // i=0 (A11) อยู่ซ้ายสุด, i=59 (A70) อยู่ขวาสุด
         const x = plotLeft + xRatio * plotWidth;
-        const isMajor = i === 0 || i === 59 || (i + 1) % labelStep === 0;
+        const isBoundary = i === 0 || i === 59;
 
-        ctx.strokeStyle = isMajor
-          ? "rgba(148, 171, 202, 0.22)"
-          : "rgba(148, 171, 202, 0.06)";
+        ctx.strokeStyle = isBoundary
+          ? "rgba(148, 171, 202, 0.28)"
+          : "rgba(148, 171, 202, 0.08)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x, plotTop);
         ctx.lineTo(x, plotBottom);
         ctx.stroke();
 
-        if (isMajor) {
+        const labelText = timeLabels[i];
+        if (labelText !== "") {
+          // ขีดบอกตำแหน่งเวลาบนเส้นแกน X
+          ctx.strokeStyle = "rgba(203, 213, 225, 0.45)";
+          ctx.beginPath();
+          ctx.moveTo(x, plotBottom);
+          ctx.lineTo(x, plotBottom + 5);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(x, plotBottom + 8);
+          ctx.rotate(-Math.PI / 4);
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
           ctx.fillStyle = "#cbd5e1";
-          ctx.fillText(timeLabels[i], x, plotBottom + 10);
+          ctx.fillText(labelText, 0, 0);
+          ctx.restore();
         }
       }
 
       // แกน Y: ค่า (จากล่างขึ้นบน)
       const yTicks = 8;
+      ctx.font = "600 11px Inter, 'Noto Sans Thai', sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       for (let t = 0; t <= yTicks; t++) {
@@ -1155,9 +1168,9 @@
       ctx.lineTo(plotRight, plotBottom);
       ctx.stroke();
 
-      // วาดกราฟเส้น
+      // วาดกราฟเส้น (ตำแหน่งจุดที่ i ตรงกับเวลาที่ i ใน A11..A70 พอดี)
       const coords = [];
-      for (let i = 0; i < points.length; i++) {
+      for (let i = 0; i < 60; i++) {
         const val = points[i];
         if (typeof val !== "number" || Number.isNaN(val)) continue;
         const xRatio = i / 59;
