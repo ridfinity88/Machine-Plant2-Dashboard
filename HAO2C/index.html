@@ -322,15 +322,136 @@
       color: #dbeaff;
     }
 
-    #page2 { flex: 1; display: flex; }
-    .page-placeholder {
-      flex: 1;
-      display: grid; place-items: center; padding: 30px;
-      color: var(--muted); text-align: center;
-      border: 1px dashed rgba(148,171,202,.25);
-      border-radius: 14px; background: rgba(16,27,43,.55);
+    /* ===================== POPUP รหัสผ่านสำหรับปุ่ม History ===================== */
+    .password-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 9, 18, .8);
+      backdrop-filter: blur(6px);
     }
-    .page-placeholder strong { color: var(--text); font-size: 18px; }
+    .password-modal-dialog {
+      width: 100%;
+      max-width: 400px;
+      padding: 22px 24px 20px;
+      border: 1px solid rgba(57, 183, 255, .36);
+      border-radius: 16px;
+      background: linear-gradient(160deg, rgba(20, 34, 56, .99), rgba(10, 18, 31, .99));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .65);
+    }
+    .password-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .password-modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .password-modal-desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 44px 0 13px;
+      border: 1px solid rgba(148, 171, 202, .32);
+      border-radius: 10px;
+      background: rgba(8, 15, 28, .9);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .password-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(57, 183, 255, .18);
+    }
+    .password-toggle-btn {
+      position: absolute;
+      right: 6px;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color .15s ease, background .15s ease;
+    }
+    .password-toggle-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, .07);
+    }
+    .password-toggle-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+    .password-error-msg {
+      min-height: 20px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f87171;
+    }
+    .password-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn-secondary {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .05);
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    .btn-secondary:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, .1);
+    }
+    .btn-primary {
+      height: 36px;
+      padding: 0 16px;
+      border: 1px solid rgba(57, 183, 255, .45);
+      border-radius: 9px;
+      background: linear-gradient(135deg, #168bd2, #1263a7);
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.12);
+    }
 
     /* ===================== POPUP กราฟเกือบเต็มหน้าจอ ===================== */
     .chart-modal-backdrop {
@@ -519,8 +640,8 @@
         หน้าแรก
       </a>
       <nav class="page-tabs" aria-label="เลือกหน้า Dashboard">
-        <button class="tab active" type="button" data-page="page1">Dashboard</button>
-        <button class="tab" type="button" data-page="page2">History</button>
+        <button class="tab active" type="button" id="dashboardTabBtn">Dashboard</button>
+        <button class="tab" type="button" id="historyLinkBtn">History</button>
       </nav>
     </div>
   </header>
@@ -530,16 +651,49 @@
       <div class="featured-grid" id="featuredGrid"></div>
       <div class="dashboard-grid" id="dashboardGrid"></div>
     </section>
-
-    <section id="page2" hidden>
-      <div class="page-placeholder">
-        <div>
-          <strong>หน้า 2</strong>
-          <div style="margin-top:8px">พื้นที่สำหรับพัฒนาหน้า Dashboard เพิ่มเติม</div>
-        </div>
-      </div>
-    </section>
   </main>
+
+  <!-- POPUP ใส่รหัสผ่านก่อนเปิด History -->
+  <div class="password-modal-backdrop" id="historyPasswordModal" hidden role="dialog" aria-modal="true" aria-labelledby="historyPasswordTitle">
+    <div class="password-modal-dialog">
+      <div class="password-modal-header">
+        <h2 class="password-modal-title" id="historyPasswordTitle">ยืนยันรหัสผ่านเข้าสู่ History</h2>
+      </div>
+      <p class="password-modal-desc">กรุณากรอกรหัสผ่านเพื่อเปิดหน้าข้อมูลประวัติ (Google Sheets)</p>
+      <div class="password-input-wrap">
+        <input
+          class="password-input"
+          type="password"
+          id="historyPasswordInput"
+          placeholder="กรอกรหัสผ่าน..."
+          autocomplete="off"
+        >
+        <button
+          class="password-toggle-btn"
+          type="button"
+          id="toggleHistoryPasswordBtn"
+          aria-label="แสดงรหัสผ่าน"
+          title="แสดง/ซ่อนรหัสผ่าน"
+        >
+          <svg id="eyeIconShow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <svg id="eyeIconHide" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+        </button>
+      </div>
+      <div class="password-error-msg" id="historyPasswordError" role="alert"></div>
+      <div class="password-modal-actions">
+        <button class="btn-secondary" type="button" id="cancelHistoryPasswordBtn">ยกเลิก</button>
+        <button class="btn-primary" type="button" id="confirmHistoryPasswordBtn">เข้าสู่ระบบ</button>
+      </div>
+    </div>
+  </div>
 
   <!-- POPUP แสดงกราฟเส้นเกือบเต็มหน้าจอ -->
   <div class="chart-modal-backdrop" id="chartModal" hidden role="dialog" aria-modal="true" aria-labelledby="chartModalTitle">
@@ -571,6 +725,10 @@
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyA33s6-UkYvU4r-CRH87L8NUqr3VWP0WfAFeeJx9-JZSosdxT5cB7cTYelhxVh2hZC-w/exec";
     const SPREADSHEET_ID = "1lhYka2bJqX942P1YM7NswWeHCLRMvhb2LwO9lmZMfVM";
     const SHEET_NAME = "Dashboard";
+
+    // ตั้งค่าลิงก์และรหัสผ่านปุ่ม History
+    const HISTORY_SHEET_URL = "https://docs.google.com/spreadsheets/d/1lhYka2bJqX942P1YM7NswWeHCLRMvhb2LwO9lmZMfVM/edit?gid=1272651041#gid=1272651041";
+    const HISTORY_PASSWORD = "RiD FINITY Designed";
 
     // อัปเดตข้อมูล Dashboard และกราฟอัตโนมัติทุก 30 วินาที
     const REFRESH_INTERVAL_MS = 30000;
@@ -1148,6 +1306,73 @@
       }
     }
 
+    // ===================== POPUP รหัสผ่านสำหรับปุ่ม History =====================
+    const historyLinkBtn = document.getElementById("historyLinkBtn");
+    const historyPasswordModal = document.getElementById("historyPasswordModal");
+    const historyPasswordInput = document.getElementById("historyPasswordInput");
+    const toggleHistoryPasswordBtn = document.getElementById("toggleHistoryPasswordBtn");
+    const eyeIconShow = document.getElementById("eyeIconShow");
+    const eyeIconHide = document.getElementById("eyeIconHide");
+    const historyPasswordError = document.getElementById("historyPasswordError");
+    const cancelHistoryPasswordBtn = document.getElementById("cancelHistoryPasswordBtn");
+    const confirmHistoryPasswordBtn = document.getElementById("confirmHistoryPasswordBtn");
+
+    function setHistoryPasswordVisibility(visible) {
+      historyPasswordInput.type = visible ? "text" : "password";
+      eyeIconShow.hidden = visible;
+      eyeIconHide.hidden = !visible;
+      toggleHistoryPasswordBtn.setAttribute("aria-label", visible ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน");
+    }
+
+    function openHistoryPasswordModal() {
+      historyPasswordInput.value = "";
+      historyPasswordError.textContent = "";
+      setHistoryPasswordVisibility(false);
+      historyPasswordModal.hidden = false;
+      requestAnimationFrame(() => historyPasswordInput.focus());
+    }
+
+    function closeHistoryPasswordModal() {
+      historyPasswordModal.hidden = true;
+      historyPasswordInput.value = "";
+      historyPasswordError.textContent = "";
+      setHistoryPasswordVisibility(false);
+    }
+
+    function submitHistoryPassword() {
+      if (historyPasswordInput.value === HISTORY_PASSWORD) {
+        closeHistoryPasswordModal();
+        window.open(HISTORY_SHEET_URL, "_blank", "noopener,noreferrer");
+      } else {
+        historyPasswordError.textContent = "รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง";
+        historyPasswordInput.focus();
+        historyPasswordInput.select();
+      }
+    }
+
+    historyLinkBtn.addEventListener("click", openHistoryPasswordModal);
+    toggleHistoryPasswordBtn.addEventListener("click", () => {
+      const isHidden = historyPasswordInput.type === "password";
+      setHistoryPasswordVisibility(isHidden);
+      historyPasswordInput.focus();
+    });
+    confirmHistoryPasswordBtn.addEventListener("click", submitHistoryPassword);
+    cancelHistoryPasswordBtn.addEventListener("click", closeHistoryPasswordModal);
+    historyPasswordModal.addEventListener("click", (e) => {
+      if (e.target === historyPasswordModal) closeHistoryPasswordModal();
+    });
+    historyPasswordInput.addEventListener("input", () => {
+      if (historyPasswordError.textContent) {
+        historyPasswordError.textContent = "";
+      }
+    });
+    historyPasswordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitHistoryPassword();
+      }
+    });
+
     // ===================== POPUP และกราฟเส้น (แกน X = เวลาจาก A11 ซ้ายสุด -> A70 ขวาสุด) =====================
     const chartModal = document.getElementById("chartModal");
     const chartModalRowLabel = document.getElementById("chartModalRowLabel");
@@ -1699,25 +1924,20 @@
       if (e.target === chartModal) closeChartPopup();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !chartModal.hidden) {
-        closeChartPopup();
+      if (e.key === "Escape") {
+        if (!historyPasswordModal.hidden) {
+          closeHistoryPasswordModal();
+          return;
+        }
+        if (!chartModal.hidden) {
+          closeChartPopup();
+        }
       }
     });
     window.addEventListener("resize", () => {
       if (!chartModal.hidden && activePopupBoxIndex !== null) {
         renderLineChart(activePopupBoxIndex);
       }
-    });
-
-    document.querySelectorAll(".tab").forEach(button => {
-      button.addEventListener("click", () => {
-        const selectedPage = button.dataset.page;
-        document.querySelectorAll(".tab").forEach(tab =>
-          tab.classList.toggle("active", tab === button)
-        );
-        document.getElementById("page1").hidden = selectedPage !== "page1";
-        document.getElementById("page2").hidden = selectedPage !== "page2";
-      });
     });
 
     initTiles();
