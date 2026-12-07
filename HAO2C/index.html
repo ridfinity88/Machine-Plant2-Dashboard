@@ -578,6 +578,10 @@
     // เซลล์เวลาสำหรับแกน X ของกราฟ (A11 อยู่ซ้ายสุด ไล่ไปขวาจนจบที่ A70)
     const TIME_AXIS_CELLS = Array.from({ length: 60 }, (_, i) => `A${i + 11}`);
 
+    // ความละเอียดในการเลื่อนเส้น Trigger และระยะเผื่อขอบสเกล
+    const TRIGGER_STEP = 0.01;
+    const SCALE_MARGIN_UNITS = 15;
+
     // ===================== ตั้งค่ารายกล่องแบบแก้ไขง่าย =====================
     const BOX_CONFIG = (() => {
       const FIRST_ROW_COUNT = 6;
@@ -774,7 +778,6 @@
     let currentChartGeometry = null;
     let draggingTrigger = null; // "high" | "low" | null
     let pendingTriggerDraft = { high: null, low: null };
-    let freeScaleBounds = null; // { minVal, maxVal } สำหรับลากเส้นอิสระโดยไม่ติดขอบสเกล
     let activePointIndex = null; // เก็บ index ของจุดสีเหลืองที่กำลังชี้หรือกดเลือก
 
     function getColumnForBox(boxIndex) {
@@ -807,9 +810,7 @@
 
     function formatMetricValue(num, unit = "") {
       if (typeof num !== "number" || Number.isNaN(num)) return "—";
-      const formatted = Number.isInteger(num)
-        ? String(num)
-        : String(Number(num.toFixed(2)));
+      const formatted = Number(num.toFixed(2)).toString();
       return unit ? `${formatted} ${unit}` : formatted;
     }
 
@@ -970,7 +971,6 @@
       }
       if (activePopupBoxIndex !== null && !draggingTrigger) {
         pendingTriggerDraft = { high: null, low: null };
-        freeScaleBounds = null;
         renderLineChart(activePopupBoxIndex);
       }
     }
@@ -1099,7 +1099,6 @@
         latestCellMap = { ...latestCellMap, ...cellMap };
         if (activePopupBoxIndex === boxIndex && !draggingTrigger) {
           pendingTriggerDraft = { high: null, low: null };
-          freeScaleBounds = null;
           renderLineChart(boxIndex);
         }
       } catch (error) {
@@ -1109,7 +1108,8 @@
 
     async function saveTriggerCellToSheet(cellRef, numericValue) {
       const triggerSaveStatus = document.getElementById("triggerSaveStatus");
-      latestCellMap[cellRef] = numericValue;
+      const roundedValue = Number(numericValue.toFixed(2));
+      latestCellMap[cellRef] = roundedValue;
 
       const cleanWebApp = (WEB_APP_URL || "").trim();
       if (!cleanWebApp || cleanWebApp.includes("ใส่_")) {
@@ -1130,7 +1130,7 @@
           action: "setCell",
           sheet: SHEET_NAME,
           cell: cellRef,
-          value: String(numericValue)
+          value: String(roundedValue)
         });
         if (!res || res.status === "error" || res.ok === false) {
           throw new Error((res && res.message) || "Save failed");
@@ -1198,11 +1198,42 @@
       triggerLowInfo.textContent = `Tigger Low : ${formatMetricValue(low, unit)}`;
     }
 
-    function roundToScaleStep(val, step) {
-      if (!step || step <= 0) return Number(val.toFixed(1));
+    function roundToStep(val, step = TRIGGER_STEP) {
       const rounded = Math.round(val / step) * step;
-      const decimals = step >= 1 ? 0 : Math.min(2, String(step).split(".")[1]?.length || 1);
-      return Number(rounded.toFixed(decimals));
+      return Number(rounded.toFixed(2));
+    }
+
+    function computeScaleBounds(points, high, low) {
+      const validNums = points.filter(v => typeof v === "number" && !Number.isNaN(v));
+      const hasHigh = typeof high === "number" && !Number.isNaN(high);
+      const hasLow = typeof low === "number" && !Number.isNaN(low);
+
+      let minVal;
+      let maxVal;
+
+      if (hasHigh || hasLow) {
+        maxVal = hasHigh
+          ? high + SCALE_MARGIN_UNITS
+          : (validNums.length ? Math.max(...validNums) + SCALE_MARGIN_UNITS : low + SCALE_MARGIN_UNITS);
+        minVal = hasLow
+          ? low - SCALE_MARGIN_UNITS
+          : (validNums.length ? Math.min(...validNums) - SCALE_MARGIN_UNITS : high - SCALE_MARGIN_UNITS);
+
+        for (const v of validNums) {
+          if (v > maxVal) maxVal = v;
+          if (v < minVal) minVal = v;
+        }
+      } else {
+        minVal = validNums.length ? Math.min(...validNums) : 0;
+        maxVal = validNums.length ? Math.max(...validNums) : 100;
+      }
+
+      if (minVal === maxVal) {
+        minVal -= 10;
+        maxVal += 10;
+      }
+
+      return { minVal, maxVal };
     }
 
     function valueToPlotY(val, minVal, maxVal, plotTop, plotBottom) {
@@ -1211,7 +1242,6 @@
     }
 
     function plotYToValueFree(y, minVal, maxVal, plotTop, plotBottom) {
-      // คำนวณแบบไม่หนีบขอบสเกล เพื่อให้ลากขึ้นหรือลงได้ตามใจเท่าไหร่ก็ได้
       const ratio = (plotBottom - y) / Math.max(1, (plotBottom - plotTop));
       return minVal + ratio * (maxVal - minVal);
     }
@@ -1289,7 +1319,7 @@
       const width = rect.width;
       const height = rect.height;
 
-      const padLeft = 72;
+      const padLeft = 78;
       const padRight = 32;
       const padTop = 28;
       const padBottom = 68;
@@ -1310,27 +1340,7 @@
       const { highCell, lowCell, high, low } = getCurrentTriggerValues(boxIndex);
       updateTriggerHeaderLabels(boxIndex, high, low);
 
-      let minVal;
-      let maxVal;
-
-      if (freeScaleBounds) {
-        minVal = freeScaleBounds.minVal;
-        maxVal = freeScaleBounds.maxVal;
-      } else {
-        const validNums = points.filter(v => typeof v === "number" && !Number.isNaN(v));
-        if (typeof high === "number" && !Number.isNaN(high)) validNums.push(high);
-        if (typeof low === "number" && !Number.isNaN(low)) validNums.push(low);
-
-        minVal = validNums.length ? Math.min(...validNums) : 0;
-        maxVal = validNums.length ? Math.max(...validNums) : 100;
-        if (minVal === maxVal) {
-          minVal = minVal - 10;
-          maxVal = maxVal + 10;
-        }
-      }
-
-      const rawRange = Math.max(1, maxVal - minVal);
-      const step = rawRange > 100 ? 1 : rawRange > 10 ? 0.5 : 0.1;
+      const { minVal, maxVal } = computeScaleBounds(points, high, low);
 
       // แกน X: แสดงเฉพาะเวลาจริงที่ดึงมาจาก A11 (ซ้ายสุด) ถึง A70 (ขวาสุด)
       const fontSize = plotWidth < 700 ? 9 : 10;
@@ -1387,7 +1397,7 @@
         ctx.stroke();
 
         ctx.fillStyle = "#91a4bd";
-        const labelText = Number.isInteger(tickVal) ? String(tickVal) : tickVal.toFixed(1);
+        const labelText = Number(tickVal.toFixed(2)).toString();
         ctx.fillText(labelText, plotLeft - 12, y);
       }
 
@@ -1503,7 +1513,6 @@
         plotBottom,
         minVal,
         maxVal,
-        step,
         highCell,
         lowCell,
         highY,
@@ -1573,15 +1582,10 @@
       lineChartCanvas.setPointerCapture(e.pointerId);
       lineChartCanvas.style.cursor = "ns-resize";
 
-      freeScaleBounds = {
-        minVal: currentChartGeometry.minVal,
-        maxVal: currentChartGeometry.maxVal
-      };
-
       const { high, low } = getCurrentTriggerValues(activePopupBoxIndex);
       pendingTriggerDraft = {
-        high: high !== null ? high : currentChartGeometry.maxVal,
-        low: low !== null ? low : currentChartGeometry.minVal
+        high: high !== null ? roundToStep(high) : roundToStep(currentChartGeometry.maxVal - SCALE_MARGIN_UNITS),
+        low: low !== null ? roundToStep(low) : roundToStep(currentChartGeometry.minVal + SCALE_MARGIN_UNITS)
       };
       renderLineChart(activePopupBoxIndex);
     });
@@ -1617,24 +1621,12 @@
         currentChartGeometry.plotTop,
         currentChartGeometry.plotBottom
       );
-      const snappedVal = roundToScaleStep(rawVal, currentChartGeometry.step);
+      const snappedVal = roundToStep(rawVal, TRIGGER_STEP);
 
       if (draggingTrigger === "high") {
         pendingTriggerDraft.high = snappedVal;
-        if (freeScaleBounds && snappedVal > freeScaleBounds.maxVal) {
-          freeScaleBounds.maxVal = snappedVal;
-        }
-        if (freeScaleBounds && snappedVal < freeScaleBounds.minVal) {
-          freeScaleBounds.minVal = snappedVal;
-        }
       } else if (draggingTrigger === "low") {
         pendingTriggerDraft.low = snappedVal;
-        if (freeScaleBounds && snappedVal < freeScaleBounds.minVal) {
-          freeScaleBounds.minVal = snappedVal;
-        }
-        if (freeScaleBounds && snappedVal > freeScaleBounds.maxVal) {
-          freeScaleBounds.maxVal = snappedVal;
-        }
       }
 
       renderLineChart(activePopupBoxIndex);
@@ -1663,7 +1655,7 @@
       const targetCell = dragged === "high" ? highCell : lowCell;
 
       if (typeof updatedVal === "number" && !Number.isNaN(updatedVal)) {
-        saveTriggerCellToSheet(targetCell, updatedVal);
+        saveTriggerCellToSheet(targetCell, roundToStep(updatedVal));
       }
       renderLineChart(activePopupBoxIndex);
     }
@@ -1681,7 +1673,6 @@
       activePopupBoxIndex = boxIndex;
       activePointIndex = null;
       pendingTriggerDraft = { high: null, low: null };
-      freeScaleBounds = null;
       draggingTrigger = null;
       chartModalRowLabel.textContent = rowLabel;
       chartModalTitle.textContent = `${nameA}${unitB}`;
@@ -1699,7 +1690,6 @@
       activePointIndex = null;
       draggingTrigger = null;
       pendingTriggerDraft = { high: null, low: null };
-      freeScaleBounds = null;
       currentChartGeometry = null;
       chartModal.hidden = true;
     }
