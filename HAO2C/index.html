@@ -108,12 +108,22 @@
       color: var(--muted); background: transparent;
       font: inherit; font-size: 12px; font-weight: 700;
       cursor: pointer; transition: .2s ease;
+      white-space: nowrap;
     }
     .tab:hover { color: var(--text); background: rgba(255,255,255,.05); }
     .tab.active {
       color: #fff;
       background: linear-gradient(135deg, #168bd2, #1263a7);
       box-shadow: 0 2px 8px rgba(0, 124, 210, .22);
+    }
+    .tab.toggle-meters-btn {
+      color: #fde68a;
+      background: rgba(245, 158, 11, .12);
+      border: 1px solid rgba(245, 158, 11, .35);
+    }
+    .tab.toggle-meters-btn:hover {
+      color: #fef08a;
+      background: rgba(245, 158, 11, .22);
     }
 
     main {
@@ -144,9 +154,12 @@
     .dashboard-grid {
       display: grid;
       grid-template-columns: 1.15fr repeat(10, minmax(0, 1fr));
-      grid-template-rows: repeat(10, minmax(0, 1fr));
+      grid-template-rows: repeat(6, minmax(0, 1fr));
       gap: 6px;
       min-height: 0;
+    }
+    .dashboard-grid.expanded {
+      grid-template-rows: repeat(10, minmax(0, 1fr));
     }
 
     .tile {
@@ -631,7 +644,7 @@
       .header-actions { width: 100%; justify-content: space-between; }
       .home-btn { height: 32px; padding: 0 10px; font-size: 11px; }
       .page-tabs { flex: 1; }
-      .tab { flex: 1; min-width: 0; height: 26px; font-size: 11px; }
+      .tab { flex: 1; min-width: 0; height: 26px; font-size: 11px; padding: 0 8px; }
       .featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
       .dashboard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
       .tile { min-height: 72px; padding: 7px 8px; }
@@ -668,6 +681,7 @@
       <nav class="page-tabs" aria-label="เลือกหน้า Dashboard">
         <button class="tab active" type="button" id="dashboardTabBtn">Dashboard</button>
         <button class="tab" type="button" id="historyLinkBtn">History</button>
+        <button class="tab toggle-meters-btn" type="button" id="toggleMetersBtn" aria-expanded="false">ขยาย</button>
       </nav>
     </div>
   </header>
@@ -913,6 +927,7 @@
     const FIRST_ROW_COUNT = 6;
     const OTHER_ROWS = 10;
     const OTHER_COLUMNS = 10;
+    const DEFAULT_VISIBLE_METERS = 6; // ค่าเริ่มต้นแสดงถึง Power Meter 6 (ซ่อน Power Meter 7-10)
 
     // ===================== ตั้งค่าเซลล์กราฟ 60 จุด (แถวที่ 11 ถึง 70) ของแต่ละ Box =====================
     const CHART_SERIES_CONFIG = (() => {
@@ -957,9 +972,13 @@
 
     const featuredGrid = document.getElementById("featuredGrid");
     const grid = document.getElementById("dashboardGrid");
+    const toggleMetersBtn = document.getElementById("toggleMetersBtn");
     const tileElements = [];
     const labelElements = [];
     const valueElements = [];
+    const meterRowElements = Array.from({ length: OTHER_ROWS }, () => []);
+
+    let showAllMeters = false; // ค่าเริ่มต้น: ซ่อน Power Meter 7-10
 
     // เก็บสถานะการเกิน Trigger ต่อเนื่องของแต่ละกล่อง: { side: "high"|"low"|null, since: number|null, triggered: boolean }
     const breachTrackers = Array.from({ length: TOTAL_TILES }, () => ({
@@ -975,6 +994,24 @@
     let draggingTrigger = null; // "high" | "low" | null
     let pendingTriggerDraft = { high: null, low: null };
     let activePointIndex = null; // เก็บ index ของจุดสีเหลืองที่กำลังชี้หรือกดเลือก
+
+    function applyMetersVisibility() {
+      grid.classList.toggle("expanded", showAllMeters);
+      toggleMetersBtn.textContent = showAllMeters ? "ซ่อน" : "ขยาย";
+      toggleMetersBtn.setAttribute("aria-expanded", String(showAllMeters));
+
+      for (let r = 0; r < OTHER_ROWS; r++) {
+        const shouldHide = !showAllMeters && (r + 1) > DEFAULT_VISIBLE_METERS;
+        for (const el of meterRowElements[r]) {
+          el.hidden = shouldHide;
+        }
+      }
+    }
+
+    toggleMetersBtn.addEventListener("click", () => {
+      showAllMeters = !showAllMeters;
+      applyMetersVisibility();
+    });
 
     function cellRefToCoords(ref) {
       const match = String(ref || "").trim().toUpperCase().match(/^([A-Z]+)(\d+)$/);
@@ -1165,6 +1202,9 @@
       tileElements.length = 0;
       labelElements.length = 0;
       valueElements.length = 0;
+      for (let r = 0; r < OTHER_ROWS; r++) {
+        meterRowElements[r] = [];
+      }
 
       for (let i = 0; i < Math.min(FIRST_ROW_COUNT, TOTAL_TILES); i++) {
         featuredGrid.appendChild(createDataTile(i));
@@ -1172,15 +1212,21 @@
 
       let dataIdx = FIRST_ROW_COUNT;
       for (let r = 0; r < OTHER_ROWS; r++) {
-        grid.appendChild(createMeterLabelTile(r + 1));
+        const meterLabelTile = createMeterLabelTile(r + 1);
+        grid.appendChild(meterLabelTile);
+        meterRowElements[r].push(meterLabelTile);
 
         for (let c = 0; c < OTHER_COLUMNS; c++) {
           if (dataIdx < TOTAL_TILES) {
-            grid.appendChild(createDataTile(dataIdx));
+            const dataTile = createDataTile(dataIdx);
+            grid.appendChild(dataTile);
+            meterRowElements[r].push(dataTile);
             dataIdx++;
           }
         }
       }
+
+      applyMetersVisibility();
     }
 
     function evaluateTriggerBreaches(now = Date.now()) {
