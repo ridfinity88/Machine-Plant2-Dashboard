@@ -103,7 +103,7 @@
 
         .watermark { position: absolute; top: 15px; right: 10px; font-size: 0.6rem; color: rgba(255, 255, 255, 0.2); z-index: 10; }
         
-        /* Grid 12 กล่อง: g1 (ห้องขึ้นรูปขนมจีบ-เบอร์เกอร์) และ g8 (ห้องเตรียมเนื้อ / ผสมไส้ดิบ) กว้าง 2 คอลัมน์ */
+        /* Grid 12 กล่อง: แถวบน (g1-g4) เป็นกล่องใหญ่ทั้งหมด (2 คอลัมน์ต่อกล่อง), แถวล่าง (g5-g12) เป็นกล่องเล็ก */
         .dashboard { 
             display: grid; width: 100vw; height: 100vh;
             padding: 40px 10px 10px 10px;
@@ -111,8 +111,8 @@
             grid-template-columns: repeat(8, 1fr);
             grid-template-rows: 1fr 1fr; 
             grid-template-areas: 
-                "g1 g1 g2 g2 g3 g3 g4 g5"
-                "g6 g7 g8 g8 g9 g10 g11 g12";
+                "g1 g1 g2 g2 g3 g3 g4 g4"
+                "g5 g6 g7 g8 g9 g10 g11 g12";
         }
 
         #container-1 { grid-area: g1; } #container-2 { grid-area: g2; } #container-3 { grid-area: g3; }
@@ -309,11 +309,11 @@
         1: "ห้องขึ้นรูปขนมจีบ-เบอร์เกอร์", 
         2: "ห้องขึ้นรูปซาลาเปา", 
         3: "ห้องขึ้นรูปสินค้าพิเศษ", 
-        4: "ห้องล้าง", 
-        5: "ห้องผสมแป้ง", 
-        6: "ห้องผสมแป้งขนมจีบ", 
-        7: "ห้องขึ้นรูปสินค้าส่งออก", 
-        8: "ห้องเตรียมเนื้อ / ผสมไส้ดิบ", 
+        4: "ห้องเตรียมเนื้อ / ผสมไส้ดิบ", 
+        5: "ห้องล้าง", 
+        6: "ห้องผสมแป้ง", 
+        7: "ห้องผสมแป้งขนมจีบ", 
+        8: "ห้องขึ้นรูปสินค้าส่งออก", 
         9: "ห้องเตรียมผัก", 
         10: "ห้องผัดไส้สุก / กรนไส้สุก", 
         11: "ห้องทะลาย", 
@@ -446,7 +446,7 @@
             groupDiv.innerHTML = `<div class="group-header">${FIXED_GROUP_NAMES[g]}</div>`;
             
             const contentDiv = document.createElement('div');
-            contentDiv.className = `group-content ${(g === 1 || g === 8) ? 'large-group' : 'small-group'}`;
+            contentDiv.className = `group-content ${g <= 4 ? 'large-group' : 'small-group'}`;
             contentDiv.id = `group-${g}`;
             contentDiv.dataset.name = FIXED_GROUP_NAMES[g];
 
