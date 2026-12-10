@@ -1091,13 +1091,19 @@
       return "";
     }
 
+    function getMeterDisplayName(meterNumber) {
+      if (meterNumber === 5) return "Fan In";
+      if (meterNumber === 6) return "Fan Out";
+      return `Power Meter ${meterNumber}`;
+    }
+
     function createMeterLabelTile(meterNumber) {
       const tile = document.createElement("article");
       tile.className = "tile meter-label";
 
       const label = document.createElement("div");
       label.className = "meter-label-text";
-      label.textContent = `Power Meter ${meterNumber}`;
+      label.textContent = getMeterDisplayName(meterNumber);
 
       tile.append(label);
       return tile;
@@ -1107,7 +1113,7 @@
       if (boxIndex < FIRST_ROW_COUNT) return "";
       const rowIndex = Math.floor((boxIndex - FIRST_ROW_COUNT) / OTHER_COLUMNS);
       if (rowIndex >= 0 && rowIndex < OTHER_ROWS) {
-        return `Power Meter ${rowIndex + 1}`;
+        return getMeterDisplayName(rowIndex + 1);
       }
       return "";
     }
