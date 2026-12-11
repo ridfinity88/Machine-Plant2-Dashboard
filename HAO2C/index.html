@@ -783,7 +783,7 @@
     const TRIGGER_STEP = 0.01;
     const SCALE_MARGIN_UNITS = 15;
 
-    // ===================== ตั้งค่ารายกล่องแบบแก้ไขง่าย =====================
+    // ===================== ตั้งค่ารายกล่องแบบแก้ไขง่าย (แถวที่ 8) =====================
     const BOX_CONFIG = (() => {
       const FIRST_ROW_COUNT = 6;
       const OTHER_ROWS = 10;
@@ -799,128 +799,128 @@
           colLetters = String.fromCharCode(65 + rem) + colLetters;
           colNum = Math.floor((colNum - 1) / 26);
         }
-        config[`BOX${i + 1}`] = [`A${i + 1}`, `B${i + 1}`, `${colLetters}7`];
+        config[`BOX${i + 1}`] = [`A${i + 1}`, `B${i + 1}`, `${colLetters}8`];
       }
       return config;
     })();
 
     // Power Meter Total
-    BOX_CONFIG.BOX1 = ["Current Total", "A", "DV7"];
-    BOX_CONFIG.BOX2 = ["Power Total", "W", "DW7"];
-    BOX_CONFIG.BOX3 = ["Temp IN", "C", "DR7"];
-    BOX_CONFIG.BOX4 = ["Temp Out", "C", "DS7"];
-    BOX_CONFIG.BOX5 = ["Hood IN", "RPM", "DT7"];
-    BOX_CONFIG.BOX6 = ["Hood Out", "RPM", "DU7"];
+    BOX_CONFIG.BOX1 = ["Current Total", "A", "DV8"];
+    BOX_CONFIG.BOX2 = ["Power Total", "W", "DW8"];
+    BOX_CONFIG.BOX3 = ["Temp IN", "C", "DR8"];
+    BOX_CONFIG.BOX4 = ["Temp Out", "C", "DS8"];
+    BOX_CONFIG.BOX5 = ["Hood IN", "RPM", "DT8"];
+    BOX_CONFIG.BOX6 = ["Hood Out", "RPM", "DU8"];
     // Power Meter 1
-    BOX_CONFIG.BOX7 = ["Volt L1", "V", "B7"];
-    BOX_CONFIG.BOX8 = ["Volt L2", "V", "C7"];
-    BOX_CONFIG.BOX9 = ["Volt L3", "V", "D7"];
-    BOX_CONFIG.BOX10 = ["Current L1", "A", "E7"];
-    BOX_CONFIG.BOX11 = ["Current L2", "A", "F7"];
-    BOX_CONFIG.BOX12 = ["Current L3", "A", "G7"];
-    BOX_CONFIG.BOX13 = ["Power L1", "W", "I7"];
-    BOX_CONFIG.BOX14 = ["Power L2", "W", "J7"];
-    BOX_CONFIG.BOX15 = ["Power L3", "W", "K7"];
-    BOX_CONFIG.BOX16 = ["kWh", "unit", "M7"];
+    BOX_CONFIG.BOX7 = ["Volt L1", "V", "B8"];
+    BOX_CONFIG.BOX8 = ["Volt L2", "V", "C8"];
+    BOX_CONFIG.BOX9 = ["Volt L3", "V", "D8"];
+    BOX_CONFIG.BOX10 = ["Current L1", "A", "E8"];
+    BOX_CONFIG.BOX11 = ["Current L2", "A", "F8"];
+    BOX_CONFIG.BOX12 = ["Current L3", "A", "G8"];
+    BOX_CONFIG.BOX13 = ["Power L1", "W", "I8"];
+    BOX_CONFIG.BOX14 = ["Power L2", "W", "J8"];
+    BOX_CONFIG.BOX15 = ["Power L3", "W", "K8"];
+    BOX_CONFIG.BOX16 = ["kWh", "unit", "M8"];
     // Power Meter 2
-    BOX_CONFIG.BOX17 = ["Volt L1", "V", "N7"];
-    BOX_CONFIG.BOX18 = ["Volt L2", "V", "O7"];
-    BOX_CONFIG.BOX19 = ["Volt L3", "V", "P7"];
-    BOX_CONFIG.BOX20 = ["Current L1", "A", "Q7"];
-    BOX_CONFIG.BOX21 = ["Current L2", "A", "R7"];
-    BOX_CONFIG.BOX22 = ["Current L3", "A", "S7"];
-    BOX_CONFIG.BOX23 = ["Power L1", "W", "U7"];
-    BOX_CONFIG.BOX24 = ["Power L2", "W", "V7"];
-    BOX_CONFIG.BOX25 = ["Power L3", "W", "W7"];
-    BOX_CONFIG.BOX26 = ["kWh", "unit", "Y7"];
+    BOX_CONFIG.BOX17 = ["Volt L1", "V", "N8"];
+    BOX_CONFIG.BOX18 = ["Volt L2", "V", "O8"];
+    BOX_CONFIG.BOX19 = ["Volt L3", "V", "P8"];
+    BOX_CONFIG.BOX20 = ["Current L1", "A", "Q8"];
+    BOX_CONFIG.BOX21 = ["Current L2", "A", "R8"];
+    BOX_CONFIG.BOX22 = ["Current L3", "A", "S8"];
+    BOX_CONFIG.BOX23 = ["Power L1", "W", "U8"];
+    BOX_CONFIG.BOX24 = ["Power L2", "W", "V8"];
+    BOX_CONFIG.BOX25 = ["Power L3", "W", "W8"];
+    BOX_CONFIG.BOX26 = ["kWh", "unit", "Y8"];
     // Power Meter 3
-    BOX_CONFIG.BOX27 = ["Volt L1", "V", "Z7"];
-    BOX_CONFIG.BOX28 = ["Volt L2", "V", "AA7"];
-    BOX_CONFIG.BOX29 = ["Volt L3", "V", "AB7"];
-    BOX_CONFIG.BOX30 = ["Current L1", "A", "AC7"];
-    BOX_CONFIG.BOX31 = ["Current L2", "A", "AD7"];
-    BOX_CONFIG.BOX32 = ["Current L3", "A", "AE7"];
-    BOX_CONFIG.BOX33 = ["Power L1", "W", "AG7"];
-    BOX_CONFIG.BOX34 = ["Power L2", "W", "AH7"];
-    BOX_CONFIG.BOX35 = ["Power L3", "W", "AI7"];
-    BOX_CONFIG.BOX36 = ["kWh", "unit", "AK7"];
+    BOX_CONFIG.BOX27 = ["Volt L1", "V", "Z8"];
+    BOX_CONFIG.BOX28 = ["Volt L2", "V", "AA8"];
+    BOX_CONFIG.BOX29 = ["Volt L3", "V", "AB8"];
+    BOX_CONFIG.BOX30 = ["Current L1", "A", "AC8"];
+    BOX_CONFIG.BOX31 = ["Current L2", "A", "AD8"];
+    BOX_CONFIG.BOX32 = ["Current L3", "A", "AE8"];
+    BOX_CONFIG.BOX33 = ["Power L1", "W", "AG8"];
+    BOX_CONFIG.BOX34 = ["Power L2", "W", "AH8"];
+    BOX_CONFIG.BOX35 = ["Power L3", "W", "AI8"];
+    BOX_CONFIG.BOX36 = ["kWh", "unit", "AK8"];
     // Power Meter 4
-    BOX_CONFIG.BOX37 = ["Volt L1", "V", "AL7"];
-    BOX_CONFIG.BOX38 = ["Volt L2", "V", "AM7"];
-    BOX_CONFIG.BOX39 = ["Volt L3", "V", "AN7"];
-    BOX_CONFIG.BOX40 = ["Current L1", "A", "AO7"];
-    BOX_CONFIG.BOX41 = ["Current L2", "A", "AP7"];
-    BOX_CONFIG.BOX42 = ["Current L3", "A", "AQ7"];
-    BOX_CONFIG.BOX43 = ["Power L1", "W", "AS7"];
-    BOX_CONFIG.BOX44 = ["Power L2", "W", "AT7"];
-    BOX_CONFIG.BOX45 = ["Power L3", "W", "AU7"];
-    BOX_CONFIG.BOX46 = ["kWh", "unit", "AW7"];
+    BOX_CONFIG.BOX37 = ["Volt L1", "V", "AL8"];
+    BOX_CONFIG.BOX38 = ["Volt L2", "V", "AM8"];
+    BOX_CONFIG.BOX39 = ["Volt L3", "V", "AN8"];
+    BOX_CONFIG.BOX40 = ["Current L1", "A", "AO8"];
+    BOX_CONFIG.BOX41 = ["Current L2", "A", "AP8"];
+    BOX_CONFIG.BOX42 = ["Current L3", "A", "AQ8"];
+    BOX_CONFIG.BOX43 = ["Power L1", "W", "AS8"];
+    BOX_CONFIG.BOX44 = ["Power L2", "W", "AT8"];
+    BOX_CONFIG.BOX45 = ["Power L3", "W", "AU8"];
+    BOX_CONFIG.BOX46 = ["kWh", "unit", "AW8"];
     // Power Meter 5
-    BOX_CONFIG.BOX47 = ["Volt L1", "V", "AX7"];
-    BOX_CONFIG.BOX48 = ["Volt L2", "V", "AY7"];
-    BOX_CONFIG.BOX49 = ["Volt L3", "V", "AZ7"];
-    BOX_CONFIG.BOX50 = ["Current L1", "A", "BA7"];
-    BOX_CONFIG.BOX51 = ["Current L2", "A", "BB7"];
-    BOX_CONFIG.BOX52 = ["Current L3", "A", "BC7"];
-    BOX_CONFIG.BOX53 = ["Power L1", "W", "BE7"];
-    BOX_CONFIG.BOX54 = ["Power L2", "W", "BF7"];
-    BOX_CONFIG.BOX55 = ["Power L3", "W", "BG7"];
-    BOX_CONFIG.BOX56 = ["kWh", "unit", "BI7"];
+    BOX_CONFIG.BOX47 = ["Volt L1", "V", "AX8"];
+    BOX_CONFIG.BOX48 = ["Volt L2", "V", "AY8"];
+    BOX_CONFIG.BOX49 = ["Volt L3", "V", "AZ8"];
+    BOX_CONFIG.BOX50 = ["Current L1", "A", "BA8"];
+    BOX_CONFIG.BOX51 = ["Current L2", "A", "BB8"];
+    BOX_CONFIG.BOX52 = ["Current L3", "A", "BC8"];
+    BOX_CONFIG.BOX53 = ["Power L1", "W", "BE8"];
+    BOX_CONFIG.BOX54 = ["Power L2", "W", "BF8"];
+    BOX_CONFIG.BOX55 = ["Power L3", "W", "BG8"];
+    BOX_CONFIG.BOX56 = ["kWh", "unit", "BI8"];
     // Power Meter 6
-    BOX_CONFIG.BOX57 = ["Volt L1", "V", "BJ7"];
-    BOX_CONFIG.BOX58 = ["Volt L2", "V", "BK7"];
-    BOX_CONFIG.BOX59 = ["Volt L3", "V", "BL7"];
-    BOX_CONFIG.BOX60 = ["Current L1", "A", "BM7"];
-    BOX_CONFIG.BOX61 = ["Current L2", "A", "BN7"];
-    BOX_CONFIG.BOX62 = ["Current L3", "A", "BO7"];
-    BOX_CONFIG.BOX63 = ["Power L1", "W", "BQ7"];
-    BOX_CONFIG.BOX64 = ["Power L2", "W", "BR7"];
-    BOX_CONFIG.BOX65 = ["Power L3", "W", "BS7"];
-    BOX_CONFIG.BOX66 = ["kWh", "unit", "BU7"];
+    BOX_CONFIG.BOX57 = ["Volt L1", "V", "BJ8"];
+    BOX_CONFIG.BOX58 = ["Volt L2", "V", "BK8"];
+    BOX_CONFIG.BOX59 = ["Volt L3", "V", "BL8"];
+    BOX_CONFIG.BOX60 = ["Current L1", "A", "BM8"];
+    BOX_CONFIG.BOX61 = ["Current L2", "A", "BN8"];
+    BOX_CONFIG.BOX62 = ["Current L3", "A", "BO8"];
+    BOX_CONFIG.BOX63 = ["Power L1", "W", "BQ8"];
+    BOX_CONFIG.BOX64 = ["Power L2", "W", "BR8"];
+    BOX_CONFIG.BOX65 = ["Power L3", "W", "BS8"];
+    BOX_CONFIG.BOX66 = ["kWh", "unit", "BU8"];
     // Power Meter 7
-    BOX_CONFIG.BOX67 = ["Volt L1", "V", "BV7"];
-    BOX_CONFIG.BOX68 = ["Volt L2", "V", "BW7"];
-    BOX_CONFIG.BOX69 = ["Volt L3", "V", "BX7"];
-    BOX_CONFIG.BOX70 = ["Current L1", "A", "BY7"];
-    BOX_CONFIG.BOX71 = ["Current L2", "A", "BZ7"];
-    BOX_CONFIG.BOX72 = ["Current L3", "A", "CA7"];
-    BOX_CONFIG.BOX73 = ["Power L1", "W", "CC7"];
-    BOX_CONFIG.BOX74 = ["Power L2", "W", "CD7"];
-    BOX_CONFIG.BOX75 = ["Power L3", "W", "CE7"];
-    BOX_CONFIG.BOX76 = ["kWh", "unit", "CG7"];
+    BOX_CONFIG.BOX67 = ["Volt L1", "V", "BV8"];
+    BOX_CONFIG.BOX68 = ["Volt L2", "V", "BW8"];
+    BOX_CONFIG.BOX69 = ["Volt L3", "V", "BX8"];
+    BOX_CONFIG.BOX70 = ["Current L1", "A", "BY8"];
+    BOX_CONFIG.BOX71 = ["Current L2", "A", "BZ8"];
+    BOX_CONFIG.BOX72 = ["Current L3", "A", "CA8"];
+    BOX_CONFIG.BOX73 = ["Power L1", "W", "CC8"];
+    BOX_CONFIG.BOX74 = ["Power L2", "W", "CD8"];
+    BOX_CONFIG.BOX75 = ["Power L3", "W", "CE8"];
+    BOX_CONFIG.BOX76 = ["kWh", "unit", "CG8"];
     // Power Meter 8
-    BOX_CONFIG.BOX77 = ["Volt L1", "V", "CH7"];
-    BOX_CONFIG.BOX78 = ["Volt L2", "V", "CI7"];
-    BOX_CONFIG.BOX79 = ["Volt L3", "V", "CJ7"];
-    BOX_CONFIG.BOX80 = ["Current L1", "A", "CK7"];
-    BOX_CONFIG.BOX81 = ["Current L2", "A", "CL7"];
-    BOX_CONFIG.BOX82 = ["Current L3", "A", "CM7"];
-    BOX_CONFIG.BOX83 = ["Power L1", "W", "CO7"];
-    BOX_CONFIG.BOX84 = ["Power L2", "W", "CP7"];
-    BOX_CONFIG.BOX85 = ["Power L3", "W", "CQ7"];
-    BOX_CONFIG.BOX86 = ["kWh", "unit", "CS7"];
+    BOX_CONFIG.BOX77 = ["Volt L1", "V", "CH8"];
+    BOX_CONFIG.BOX78 = ["Volt L2", "V", "CI8"];
+    BOX_CONFIG.BOX79 = ["Volt L3", "V", "CJ8"];
+    BOX_CONFIG.BOX80 = ["Current L1", "A", "CK8"];
+    BOX_CONFIG.BOX81 = ["Current L2", "A", "CL8"];
+    BOX_CONFIG.BOX82 = ["Current L3", "A", "CM8"];
+    BOX_CONFIG.BOX83 = ["Power L1", "W", "CO8"];
+    BOX_CONFIG.BOX84 = ["Power L2", "W", "CP8"];
+    BOX_CONFIG.BOX85 = ["Power L3", "W", "CQ8"];
+    BOX_CONFIG.BOX86 = ["kWh", "unit", "CS8"];
     // Power Meter 9
-    BOX_CONFIG.BOX87 = ["Volt L1", "V", "CT7"];
-    BOX_CONFIG.BOX88 = ["Volt L2", "V", "CU7"];
-    BOX_CONFIG.BOX89 = ["Volt L3", "V", "CV7"];
-    BOX_CONFIG.BOX90 = ["Current L1", "A", "CW7"];
-    BOX_CONFIG.BOX91 = ["Current L2", "A", "CX7"];
-    BOX_CONFIG.BOX92 = ["Current L3", "A", "CY7"];
-    BOX_CONFIG.BOX93 = ["Power L1", "W", "DA7"];
-    BOX_CONFIG.BOX94 = ["Power L2", "W", "DB7"];
-    BOX_CONFIG.BOX95 = ["Power L3", "W", "DC7"];
-    BOX_CONFIG.BOX96 = ["kWh", "unit", "DE7"];
+    BOX_CONFIG.BOX87 = ["Volt L1", "V", "CT8"];
+    BOX_CONFIG.BOX88 = ["Volt L2", "V", "CU8"];
+    BOX_CONFIG.BOX89 = ["Volt L3", "V", "CV8"];
+    BOX_CONFIG.BOX90 = ["Current L1", "A", "CW8"];
+    BOX_CONFIG.BOX91 = ["Current L2", "A", "CX8"];
+    BOX_CONFIG.BOX92 = ["Current L3", "A", "CY8"];
+    BOX_CONFIG.BOX93 = ["Power L1", "W", "DA8"];
+    BOX_CONFIG.BOX94 = ["Power L2", "W", "DB8"];
+    BOX_CONFIG.BOX95 = ["Power L3", "W", "DC8"];
+    BOX_CONFIG.BOX96 = ["kWh", "unit", "DE8"];
     // Power Meter 10
-    BOX_CONFIG.BOX97 = ["Volt L1", "V", "DF7"];
-    BOX_CONFIG.BOX98 = ["Volt L2", "V", "DG7"];
-    BOX_CONFIG.BOX99 = ["Volt L3", "V", "DH7"];
-    BOX_CONFIG.BOX100 = ["Current L1", "A", "DI7"];
-    BOX_CONFIG.BOX101 = ["Current L2", "A", "DJ7"];
-    BOX_CONFIG.BOX102 = ["Current L3", "A", "DK7"];
-    BOX_CONFIG.BOX103 = ["Power L1", "W", "DM7"];
-    BOX_CONFIG.BOX104 = ["Power L2", "W", "DN7"];
-    BOX_CONFIG.BOX105 = ["Power L3", "W", "DO7"];
-    BOX_CONFIG.BOX106 = ["kWh", "unit", "DQ7"];
+    BOX_CONFIG.BOX97 = ["Volt L1", "V", "DF8"];
+    BOX_CONFIG.BOX98 = ["Volt L2", "V", "DG8"];
+    BOX_CONFIG.BOX99 = ["Volt L3", "V", "DH8"];
+    BOX_CONFIG.BOX100 = ["Current L1", "A", "DI8"];
+    BOX_CONFIG.BOX101 = ["Current L2", "A", "DJ8"];
+    BOX_CONFIG.BOX102 = ["Current L3", "A", "DK8"];
+    BOX_CONFIG.BOX103 = ["Power L1", "W", "DM8"];
+    BOX_CONFIG.BOX104 = ["Power L2", "W", "DN8"];
+    BOX_CONFIG.BOX105 = ["Power L3", "W", "DO8"];
+    BOX_CONFIG.BOX106 = ["kWh", "unit", "DQ8"];
 
     const boxEntries = Object.entries(BOX_CONFIG);
     const TOTAL_TILES = boxEntries.length; // 106 กล่องข้อมูล
@@ -1036,13 +1036,13 @@
       return `${letters}${row}`;
     }
 
-    const MIN_MAIN_COL = cellRefToCoords("B7").col;
-    const MAX_MAIN_COL = cellRefToCoords("DU7").col;
+    const MIN_MAIN_COL = cellRefToCoords("B8").col;
+    const MAX_MAIN_COL = cellRefToCoords("DU8").col;
 
     function isMainMonitoredBox(boxIndex) {
       const [, cfg] = boxEntries[boxIndex];
       const coords = cellRefToCoords(cfg[2]);
-      if (!coords || coords.row !== 7) return false;
+      if (!coords || coords.row !== 8) return false;
       return coords.col >= MIN_MAIN_COL && coords.col <= MAX_MAIN_COL;
     }
 
