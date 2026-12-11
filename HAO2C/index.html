@@ -126,6 +126,36 @@
       background: rgba(245, 158, 11, .22);
     }
 
+    /* ปุ่มกระดิ่งเปิด/ปิดการแจ้งเตือน Trigger */
+    .tab.bell-toggle-btn {
+      min-width: 34px;
+      width: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #34d399;
+      background: rgba(16, 185, 129, .14);
+      border: 1px solid rgba(16, 185, 129, .42);
+    }
+    .tab.bell-toggle-btn:hover {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, .24);
+    }
+    .tab.bell-toggle-btn.muted {
+      color: #94a3b8;
+      background: rgba(148, 163, 184, .1);
+      border: 1px solid rgba(148, 163, 184, .28);
+    }
+    .tab.bell-toggle-btn.muted:hover {
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, .18);
+    }
+    .tab.bell-toggle-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
     main {
       width: 100%;
       max-width: 1840px;
@@ -645,6 +675,7 @@
       .home-btn { height: 32px; padding: 0 10px; font-size: 11px; }
       .page-tabs { flex: 1; }
       .tab { flex: 1; min-width: 0; height: 26px; font-size: 11px; padding: 0 8px; }
+      .tab.bell-toggle-btn { flex: 0 0 32px; width: 32px; min-width: 32px; padding: 0; }
       .featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
       .dashboard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
       .tile { min-height: 72px; padding: 7px 8px; }
@@ -682,6 +713,19 @@
         <button class="tab active" type="button" id="dashboardTabBtn">Dashboard</button>
         <button class="tab" type="button" id="historyLinkBtn">History</button>
         <button class="tab toggle-meters-btn" type="button" id="toggleMetersBtn" aria-expanded="false">ขยาย</button>
+        <button class="tab bell-toggle-btn" type="button" id="toggleTriggerBellBtn" aria-pressed="true" title="เปิดการแจ้งเตือน Trigger (คลิกเพื่อปิด)">
+          <svg id="bellIconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <svg id="bellIconOff" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            <path d="M18.63 13A17.89 17.89 0 0 1 18 8"/>
+            <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/>
+            <path d="M18 8a6 6 0 0 0-9.33-5"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+        </button>
       </nav>
     </div>
   </header>
@@ -742,7 +786,7 @@
         <div class="chart-modal-row-label" id="chartModalRowLabel"></div>
         <div class="chart-modal-title-group">
           <h2 class="chart-modal-title" id="chartModalTitle">กราฟแสดงข้อมูล</h2>
-          <div class="trigger-status-bar">
+          <div class="trigger-status-bar" id="triggerStatusBar">
             <span class="trigger-badge-high" id="triggerHighInfo">Tigger High : —</span>
             <span class="trigger-badge-low" id="triggerLowInfo">Tigger Low : —</span>
             <span class="trigger-save-status" id="triggerSaveStatus"></span>
@@ -775,6 +819,9 @@
 
     // ระยะเวลาต่อเนื่องที่ต้องเกิน Tigger High หรือ Tigger Low (3 นาที = 180,000 ms)
     const TRIGGER_BREACH_DURATION_MS = 3 * 60 * 1000;
+
+    // คีย์จัดเก็บสถานะเปิด/ปิดกระดิ่งแจ้งเตือน
+    const TRIGGER_ALARM_STORAGE_KEY = "hao2c_trigger_alarm_enabled";
 
     // เซลล์เวลาสำหรับแกน X ของกราฟ (A11 อยู่ซ้ายสุด ไล่ไปขวาจนจบที่ A70)
     const TIME_AXIS_CELLS = Array.from({ length: 60 }, (_, i) => `A${i + 11}`);
@@ -973,12 +1020,27 @@
     const featuredGrid = document.getElementById("featuredGrid");
     const grid = document.getElementById("dashboardGrid");
     const toggleMetersBtn = document.getElementById("toggleMetersBtn");
+    const toggleTriggerBellBtn = document.getElementById("toggleTriggerBellBtn");
+    const bellIconOn = document.getElementById("bellIconOn");
+    const bellIconOff = document.getElementById("bellIconOff");
+    const triggerStatusBar = document.getElementById("triggerStatusBar");
+
     const tileElements = [];
     const labelElements = [];
     const valueElements = [];
     const meterRowElements = Array.from({ length: OTHER_ROWS }, () => []);
 
     let showAllMeters = false; // ค่าเริ่มต้น: ซ่อน Power Meter 7-10
+
+    // สถานะเปิด/ปิดการแจ้งเตือน Trigger (ค่าเริ่มต้น = เปิด)
+    let isTriggerAlertEnabled = (() => {
+      try {
+        const saved = localStorage.getItem(TRIGGER_ALARM_STORAGE_KEY);
+        return saved === null ? true : saved === "true";
+      } catch (_) {
+        return true;
+      }
+    })();
 
     // เก็บสถานะการเกิน Trigger ต่อเนื่องของแต่ละกล่อง: { side: "high"|"low"|null, since: number|null, triggered: boolean }
     const breachTrackers = Array.from({ length: TOTAL_TILES }, () => ({
@@ -994,6 +1056,40 @@
     let draggingTrigger = null; // "high" | "low" | null
     let pendingTriggerDraft = { high: null, low: null };
     let activePointIndex = null; // เก็บ index ของจุดสีเหลืองที่กำลังชี้หรือกดเลือก
+
+    function applyTriggerBellState() {
+      toggleTriggerBellBtn.classList.toggle("muted", !isTriggerAlertEnabled);
+      toggleTriggerBellBtn.setAttribute("aria-pressed", String(isTriggerAlertEnabled));
+      toggleTriggerBellBtn.title = isTriggerAlertEnabled
+        ? "เปิดการแจ้งเตือน Trigger อยู่ (คลิกเพื่อปิด)"
+        : "ปิดการแจ้งเตือน Trigger อยู่ (คลิกเพื่อเปิด)";
+      bellIconOn.hidden = !isTriggerAlertEnabled;
+      bellIconOff.hidden = isTriggerAlertEnabled;
+
+      if (triggerStatusBar) {
+        triggerStatusBar.hidden = !isTriggerAlertEnabled;
+      }
+
+      if (!isTriggerAlertEnabled) {
+        draggingTrigger = null;
+        pendingTriggerDraft = { high: null, low: null };
+        lineChartCanvas.style.cursor = "default";
+      }
+
+      evaluateTriggerBreaches(Date.now());
+
+      if (activePopupBoxIndex !== null) {
+        renderLineChart(activePopupBoxIndex);
+      }
+    }
+
+    toggleTriggerBellBtn.addEventListener("click", () => {
+      isTriggerAlertEnabled = !isTriggerAlertEnabled;
+      try {
+        localStorage.setItem(TRIGGER_ALARM_STORAGE_KEY, String(isTriggerAlertEnabled));
+      } catch (_) {}
+      applyTriggerBellState();
+    });
 
     function applyMetersVisibility() {
       grid.classList.toggle("expanded", showAllMeters);
@@ -1233,6 +1329,7 @@
       }
 
       applyMetersVisibility();
+      applyTriggerBellState();
     }
 
     function evaluateTriggerBreaches(now = Date.now()) {
@@ -1243,11 +1340,14 @@
         const labelEl = labelElements[i];
         const tracker = breachTrackers[i];
 
-        if (!isMainMonitoredBox(i)) {
+        // หากปิดปุ่มกระดิ่งแจ้งเตือน หรือไม่ใช่กล่องที่เฝ้าระวัง: ล้างสถานะและปิดการแจ้งเตือนทั้งหมด
+        if (!isTriggerAlertEnabled || !isMainMonitoredBox(i)) {
           tracker.side = null;
           tracker.since = null;
           tracker.triggered = false;
-          if (tile) tile.classList.remove("trigger-alarm");
+          if (tile && tile.classList.contains("trigger-alarm")) {
+            tile.classList.remove("trigger-alarm");
+          }
           if (labelEl && labelEl.textContent !== originalLabel) {
             labelEl.textContent = originalLabel;
           }
@@ -1622,8 +1722,8 @@
 
     function computeScaleBounds(points, high, low) {
       const validNums = points.filter(v => typeof v === "number" && !Number.isNaN(v));
-      const hasHigh = typeof high === "number" && !Number.isNaN(high);
-      const hasLow = typeof low === "number" && !Number.isNaN(low);
+      const hasHigh = isTriggerAlertEnabled && typeof high === "number" && !Number.isNaN(high);
+      const hasLow = isTriggerAlertEnabled && typeof low === "number" && !Number.isNaN(low);
 
       let minVal;
       let maxVal;
@@ -1755,7 +1855,13 @@
       const points = getSeriesForBox(boxIndex);
       const timeLabels = getTimeLabelsFromA11ToA70();
       const { highCell, lowCell, high, low } = getCurrentTriggerValues(boxIndex);
-      updateTriggerHeaderLabels(boxIndex, high, low);
+
+      if (triggerStatusBar) {
+        triggerStatusBar.hidden = !isTriggerAlertEnabled;
+      }
+      if (isTriggerAlertEnabled) {
+        updateTriggerHeaderLabels(boxIndex, high, low);
+      }
 
       const { minVal, maxVal } = computeScaleBounds(points, high, low);
 
@@ -1863,54 +1969,59 @@
         }
       }
 
-      // วาดเส้น Tigger High (สีแดง - แถว 5) และ Tigger Low (สีน้ำเงิน - แถว 9)
-      const effectiveHigh = typeof high === "number" && !Number.isNaN(high) ? high : maxVal;
-      const effectiveLow = typeof low === "number" && !Number.isNaN(low) ? low : minVal;
+      // วาดเส้น Tigger High (สีแดง - แถว 5) และ Tigger Low (สีน้ำเงิน - แถว 9) เฉพาะเมื่อเปิดปุ่มกระดิ่ง
+      let highY = null;
+      let lowY = null;
 
-      const highY = valueToPlotY(effectiveHigh, minVal, maxVal, plotTop, plotBottom);
-      const lowY = valueToPlotY(effectiveLow, minVal, maxVal, plotTop, plotBottom);
+      if (isTriggerAlertEnabled) {
+        const effectiveHigh = typeof high === "number" && !Number.isNaN(high) ? high : maxVal;
+        const effectiveLow = typeof low === "number" && !Number.isNaN(low) ? low : minVal;
 
-      function drawThresholdLine(yPos, colorHex, tagText) {
-        ctx.save();
-        ctx.strokeStyle = colorHex;
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.moveTo(plotLeft, yPos);
-        ctx.lineTo(plotRight, yPos);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        highY = valueToPlotY(effectiveHigh, minVal, maxVal, plotTop, plotBottom);
+        lowY = valueToPlotY(effectiveLow, minVal, maxVal, plotTop, plotBottom);
 
-        ctx.font = "700 11px Inter, 'Noto Sans Thai', sans-serif";
-        const textW = ctx.measureText(tagText).width;
-        const pillW = textW + 18;
-        const pillH = 22;
-        const pillX = Math.max(plotLeft + 4, plotRight - pillW - 6);
-        const pillY = Math.min(plotBottom - pillH - 2, Math.max(plotTop + 2, yPos - pillH / 2));
+        function drawThresholdLine(yPos, colorHex, tagText) {
+          ctx.save();
+          ctx.strokeStyle = colorHex;
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(plotLeft, yPos);
+          ctx.lineTo(plotRight, yPos);
+          ctx.stroke();
+          ctx.setLineDash([]);
 
-        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-        ctx.fillRect(pillX, pillY, pillW, pillH);
-        ctx.strokeStyle = colorHex;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(pillX, pillY, pillW, pillH);
+          ctx.font = "700 11px Inter, 'Noto Sans Thai', sans-serif";
+          const textW = ctx.measureText(tagText).width;
+          const pillW = textW + 18;
+          const pillH = 22;
+          const pillX = Math.max(plotLeft + 4, plotRight - pillW - 6);
+          const pillY = Math.min(plotBottom - pillH - 2, Math.max(plotTop + 2, yPos - pillH / 2));
 
-        ctx.fillStyle = colorHex;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(tagText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
-        ctx.restore();
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.fillRect(pillX, pillY, pillW, pillH);
+          ctx.strokeStyle = colorHex;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(pillX, pillY, pillW, pillH);
+
+          ctx.fillStyle = colorHex;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(tagText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+          ctx.restore();
+        }
+
+        drawThresholdLine(
+          highY,
+          "#ef4444",
+          `Tigger High : ${formatMetricValue(high, unit)}`
+        );
+        drawThresholdLine(
+          lowY,
+          "#3b82f6",
+          `Tigger Low : ${formatMetricValue(low, unit)}`
+        );
       }
-
-      drawThresholdLine(
-        highY,
-        "#ef4444",
-        `Tigger High : ${formatMetricValue(high, unit)}`
-      );
-      drawThresholdLine(
-        lowY,
-        "#3b82f6",
-        `Tigger Low : ${formatMetricValue(low, unit)}`
-      );
 
       // วาด Tooltip ของจุดสีเหลืองเมื่อเมาส์ชี้หรือกดเลือก
       if (activePointIndex !== null) {
@@ -1964,8 +2075,9 @@
     }
 
     function detectTriggerAtY(y) {
-      if (!currentChartGeometry) return null;
+      if (!isTriggerAlertEnabled || !currentChartGeometry) return null;
       const { highY, lowY, plotTop, plotBottom } = currentChartGeometry;
+      if (highY === null || lowY === null) return null;
       if (y < plotTop - 24 || y > plotBottom + 24) return null;
 
       const distHigh = Math.abs(y - highY);
@@ -1992,6 +2104,8 @@
         renderLineChart(activePopupBoxIndex);
       }
 
+      if (!isTriggerAlertEnabled) return;
+
       const target = detectTriggerAtY(pos.y);
       if (!target) return;
 
@@ -2012,7 +2126,7 @@
       const pos = getCanvasLocalCoords(e.clientX, e.clientY);
 
       if (!draggingTrigger) {
-        const hoverTrigger = detectTriggerAtY(pos.y);
+        const hoverTrigger = isTriggerAlertEnabled ? detectTriggerAtY(pos.y) : null;
         const hoverPt = detectPointAtCoords(pos.x, pos.y);
         const nextPtIndex = hoverPt ? hoverPt.index : null;
 
@@ -2067,6 +2181,11 @@
       draggingTrigger = null;
       lineChartCanvas.style.cursor = "default";
 
+      if (!isTriggerAlertEnabled) {
+        renderLineChart(activePopupBoxIndex);
+        return;
+      }
+
       const { highCell, lowCell } = getTriggerCellRefsForBox(activePopupBoxIndex);
       const updatedVal = dragged === "high" ? pendingTriggerDraft.high : pendingTriggerDraft.low;
       const targetCell = dragged === "high" ? highCell : lowCell;
@@ -2093,6 +2212,9 @@
       draggingTrigger = null;
       chartModalRowLabel.textContent = rowLabel;
       chartModalTitle.textContent = `${nameA}${unitB}`;
+      if (triggerStatusBar) {
+        triggerStatusBar.hidden = !isTriggerAlertEnabled;
+      }
       if (triggerSaveStatus) {
         triggerSaveStatus.textContent = "";
       }
