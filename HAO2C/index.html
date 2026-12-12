@@ -1032,7 +1032,7 @@
 
     let showAllMeters = false; // ค่าเริ่มต้น: ซ่อน Power Meter 7-10
 
-    // สถานะเปิด/ปิดการแจ้งเตือน Trigger (ค่าเริ่มต้น = เปิด)
+    // สถานะเปิด/ปิดการกระพริบแจ้งเตือน Trigger (ค่าเริ่มต้น = เปิด)
     let isTriggerAlertEnabled = (() => {
       try {
         const saved = localStorage.getItem(TRIGGER_ALARM_STORAGE_KEY);
@@ -1061,21 +1061,17 @@
       toggleTriggerBellBtn.classList.toggle("muted", !isTriggerAlertEnabled);
       toggleTriggerBellBtn.setAttribute("aria-pressed", String(isTriggerAlertEnabled));
       toggleTriggerBellBtn.title = isTriggerAlertEnabled
-        ? "เปิดการแจ้งเตือน Trigger อยู่ (คลิกเพื่อปิด)"
-        : "ปิดการแจ้งเตือน Trigger อยู่ (คลิกเพื่อเปิด)";
+        ? "เปิดการแจ้งเตือน Trigger อยู่ (คลิกเพื่อปิดกระพริบเตือน)"
+        : "ปิดการกระพริบเตือน Trigger อยู่ (เส้น Trigger ยังแสดงอยู่ / คลิกเพื่อเปิดเตือน)";
       bellIconOn.hidden = !isTriggerAlertEnabled;
       bellIconOff.hidden = isTriggerAlertEnabled;
 
+      // แสดงแถบสถานะ Trigger ในหน้าต่างกราฟเสมอ เพื่อให้เห็นค่า Tigger High / Low แม้ปิดกระดิ่ง
       if (triggerStatusBar) {
-        triggerStatusBar.hidden = !isTriggerAlertEnabled;
+        triggerStatusBar.hidden = false;
       }
 
-      if (!isTriggerAlertEnabled) {
-        draggingTrigger = null;
-        pendingTriggerDraft = { high: null, low: null };
-        lineChartCanvas.style.cursor = "default";
-      }
-
+      // ตรวจสอบสถานะกระพริบเตือนทันที (หากปิดกระดิ่งจะหยุดกระพริบและคืนชื่อกล่องปกติ)
       evaluateTriggerBreaches(Date.now());
 
       if (activePopupBoxIndex !== null) {
@@ -1340,7 +1336,7 @@
         const labelEl = labelElements[i];
         const tracker = breachTrackers[i];
 
-        // หากปิดปุ่มกระดิ่งแจ้งเตือน หรือไม่ใช่กล่องที่เฝ้าระวัง: ล้างสถานะและปิดการแจ้งเตือนทั้งหมด
+        // หากปิดปุ่มกระดิ่งแจ้งเตือน หรือไม่ใช่กล่องที่เฝ้าระวัง: ล้างสถานะกระพริบเตือนเท่านั้น (ไม่กระทบเส้น Trigger ในกราฟ)
         if (!isTriggerAlertEnabled || !isMainMonitoredBox(i)) {
           tracker.side = null;
           tracker.since = null;
@@ -1722,8 +1718,8 @@
 
     function computeScaleBounds(points, high, low) {
       const validNums = points.filter(v => typeof v === "number" && !Number.isNaN(v));
-      const hasHigh = isTriggerAlertEnabled && typeof high === "number" && !Number.isNaN(high);
-      const hasLow = isTriggerAlertEnabled && typeof low === "number" && !Number.isNaN(low);
+      const hasHigh = typeof high === "number" && !Number.isNaN(high);
+      const hasLow = typeof low === "number" && !Number.isNaN(low);
 
       let minVal;
       let maxVal;
@@ -1857,11 +1853,9 @@
       const { highCell, lowCell, high, low } = getCurrentTriggerValues(boxIndex);
 
       if (triggerStatusBar) {
-        triggerStatusBar.hidden = !isTriggerAlertEnabled;
+        triggerStatusBar.hidden = false;
       }
-      if (isTriggerAlertEnabled) {
-        updateTriggerHeaderLabels(boxIndex, high, low);
-      }
+      updateTriggerHeaderLabels(boxIndex, high, low);
 
       const { minVal, maxVal } = computeScaleBounds(points, high, low);
 
@@ -1969,59 +1963,54 @@
         }
       }
 
-      // วาดเส้น Tigger High (สีแดง - แถว 5) และ Tigger Low (สีน้ำเงิน - แถว 9) เฉพาะเมื่อเปิดปุ่มกระดิ่ง
-      let highY = null;
-      let lowY = null;
+      // วาดเส้น Tigger High (สีแดง - แถว 5) และ Tigger Low (สีน้ำเงิน - แถว 9) คงไว้เสมอแม้ปิดปุ่มกระดิ่งเตือน
+      const effectiveHigh = typeof high === "number" && !Number.isNaN(high) ? high : maxVal;
+      const effectiveLow = typeof low === "number" && !Number.isNaN(low) ? low : minVal;
 
-      if (isTriggerAlertEnabled) {
-        const effectiveHigh = typeof high === "number" && !Number.isNaN(high) ? high : maxVal;
-        const effectiveLow = typeof low === "number" && !Number.isNaN(low) ? low : minVal;
+      const highY = valueToPlotY(effectiveHigh, minVal, maxVal, plotTop, plotBottom);
+      const lowY = valueToPlotY(effectiveLow, minVal, maxVal, plotTop, plotBottom);
 
-        highY = valueToPlotY(effectiveHigh, minVal, maxVal, plotTop, plotBottom);
-        lowY = valueToPlotY(effectiveLow, minVal, maxVal, plotTop, plotBottom);
+      function drawThresholdLine(yPos, colorHex, tagText) {
+        ctx.save();
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, yPos);
+        ctx.lineTo(plotRight, yPos);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-        function drawThresholdLine(yPos, colorHex, tagText) {
-          ctx.save();
-          ctx.strokeStyle = colorHex;
-          ctx.lineWidth = 2.2;
-          ctx.setLineDash([7, 5]);
-          ctx.beginPath();
-          ctx.moveTo(plotLeft, yPos);
-          ctx.lineTo(plotRight, yPos);
-          ctx.stroke();
-          ctx.setLineDash([]);
+        ctx.font = "700 11px Inter, 'Noto Sans Thai', sans-serif";
+        const textW = ctx.measureText(tagText).width;
+        const pillW = textW + 18;
+        const pillH = 22;
+        const pillX = Math.max(plotLeft + 4, plotRight - pillW - 6);
+        const pillY = Math.min(plotBottom - pillH - 2, Math.max(plotTop + 2, yPos - pillH / 2));
 
-          ctx.font = "700 11px Inter, 'Noto Sans Thai', sans-serif";
-          const textW = ctx.measureText(tagText).width;
-          const pillW = textW + 18;
-          const pillH = 22;
-          const pillX = Math.max(plotLeft + 4, plotRight - pillW - 6);
-          const pillY = Math.min(plotBottom - pillH - 2, Math.max(plotTop + 2, yPos - pillH / 2));
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.fillRect(pillX, pillY, pillW, pillH);
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pillX, pillY, pillW, pillH);
 
-          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-          ctx.fillRect(pillX, pillY, pillW, pillH);
-          ctx.strokeStyle = colorHex;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(pillX, pillY, pillW, pillH);
-
-          ctx.fillStyle = colorHex;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(tagText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
-          ctx.restore();
-        }
-
-        drawThresholdLine(
-          highY,
-          "#ef4444",
-          `Tigger High : ${formatMetricValue(high, unit)}`
-        );
-        drawThresholdLine(
-          lowY,
-          "#3b82f6",
-          `Tigger Low : ${formatMetricValue(low, unit)}`
-        );
+        ctx.fillStyle = colorHex;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tagText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+        ctx.restore();
       }
+
+      drawThresholdLine(
+        highY,
+        "#ef4444",
+        `Tigger High : ${formatMetricValue(high, unit)}`
+      );
+      drawThresholdLine(
+        lowY,
+        "#3b82f6",
+        `Tigger Low : ${formatMetricValue(low, unit)}`
+      );
 
       // วาด Tooltip ของจุดสีเหลืองเมื่อเมาส์ชี้หรือกดเลือก
       if (activePointIndex !== null) {
@@ -2075,7 +2064,7 @@
     }
 
     function detectTriggerAtY(y) {
-      if (!isTriggerAlertEnabled || !currentChartGeometry) return null;
+      if (!currentChartGeometry) return null;
       const { highY, lowY, plotTop, plotBottom } = currentChartGeometry;
       if (highY === null || lowY === null) return null;
       if (y < plotTop - 24 || y > plotBottom + 24) return null;
@@ -2104,8 +2093,6 @@
         renderLineChart(activePopupBoxIndex);
       }
 
-      if (!isTriggerAlertEnabled) return;
-
       const target = detectTriggerAtY(pos.y);
       if (!target) return;
 
@@ -2126,7 +2113,7 @@
       const pos = getCanvasLocalCoords(e.clientX, e.clientY);
 
       if (!draggingTrigger) {
-        const hoverTrigger = isTriggerAlertEnabled ? detectTriggerAtY(pos.y) : null;
+        const hoverTrigger = detectTriggerAtY(pos.y);
         const hoverPt = detectPointAtCoords(pos.x, pos.y);
         const nextPtIndex = hoverPt ? hoverPt.index : null;
 
@@ -2181,11 +2168,6 @@
       draggingTrigger = null;
       lineChartCanvas.style.cursor = "default";
 
-      if (!isTriggerAlertEnabled) {
-        renderLineChart(activePopupBoxIndex);
-        return;
-      }
-
       const { highCell, lowCell } = getTriggerCellRefsForBox(activePopupBoxIndex);
       const updatedVal = dragged === "high" ? pendingTriggerDraft.high : pendingTriggerDraft.low;
       const targetCell = dragged === "high" ? highCell : lowCell;
@@ -2213,7 +2195,7 @@
       chartModalRowLabel.textContent = rowLabel;
       chartModalTitle.textContent = `${nameA}${unitB}`;
       if (triggerStatusBar) {
-        triggerStatusBar.hidden = !isTriggerAlertEnabled;
+        triggerStatusBar.hidden = false;
       }
       if (triggerSaveStatus) {
         triggerSaveStatus.textContent = "";
@@ -2261,3 +2243,4 @@
   </script>
 </body>
 </html>
+```[cite: 1]
